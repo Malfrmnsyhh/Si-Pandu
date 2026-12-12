@@ -8,81 +8,219 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-model User {
-  id        Int      @id @default(autoincrement())
-  username  String   @unique
-  password  String
-  nama      String   @default("Admin PKK")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+enum Role {
+  ADMIN
+  PETUGAS
+  NASABAH
+}
 
+enum OtpPurpose {
+  AKTIVASI
+  RESET_PASSWORD
+  UBAH_EMAIL
+}
+
+enum MetodeSetor {
+  TABUNGAN
+  TUNAI
+}
+
+enum StatusTransaksi {
+  AKTIF
+  DIBATALKAN
+}
+
+model User {
+  id              Int       @id @default(autoincrement())
+  username        String    @unique
+  email           String?   @unique
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  password        String
+  nama            String    @default("Admin PKK")
+  role            Role      @default(PETUGAS)
+  aktif           Boolean   @default(true)
+  nasabahId       Int?      @unique @map("nasabah_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  nasabah             Nasabah?            @relation(fields: [nasabahId], references: [id], onDelete: SetNull)
+  otps                EmailOtp[]
+  setoranDicatat      Setoran[]           @relation("SetoranPetugas")
+  setoranDibatalkan   Setoran[]           @relation("SetoranDibatalkanOleh")
+  penarikanDiproses   Penarikan[]         @relation("PenarikanPetugas")
+  penarikanDibatalkan Penarikan[]         @relation("PenarikanDibatalkanOleh")
+  penjualanDicatat    PenjualanPengepul[] @relation("PenjualanPetugas")
+
+  @@index([role])
   @@map("users")
 }
 
-model Nasabah {
-  id          Int               @id @default(autoincrement())
-  kodeNasabah String            @unique @map("kode_nasabah")
-  nama        String
-  nik         String?
-  noHp        String?           @map("no_hp")
-  rt          String?
-  rw          String?
-  saldo       Int               @default(0)
-  totalSampah Float             @default(0)
-  createdAt   DateTime          @default(now()) @map("created_at")
-  updatedAt   DateTime          @updatedAt @map("updated_at")
-  penarikan   Penarikan[]
-  transaksi   TransaksiSampah[]
+model EmailOtp {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @map("user_id")
+  email     String
+  purpose   OtpPurpose
+  codeHash  String     @map("code_hash")
+  attempts  Int        @default(0)
+  expiresAt DateTime   @map("expires_at")
+  usedAt    DateTime?  @map("used_at")
+  createdAt DateTime   @default(now()) @map("created_at")
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([email, purpose])
+  @@map("email_otps")
+}
+
+model Nasabah {
+  id              Int      @id @default(autoincrement())
+  kodeNasabah     String   @unique @map("kode_nasabah")
+  nama            String
+  nik             String?
+  noHp            String?  @map("no_hp")
+  rt              String?
+  rw              String?
+  saldo           Int      @default(0)
+  totalSampahKg   Float    @default(0) @map("total_sampah_kg")
+  totalSampahUnit Float    @default(0) @map("total_sampah_unit")
+  aktif           Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user      User?
+  setoran   Setoran[]
+  penarikan Penarikan[]
+
+  @@index([aktif])
   @@map("nasabahs")
 }
 
 model KategoriSampah {
-  id        Int               @id @default(autoincrement())
-  kode      String            @unique
-  kategori  String
-  nama      String
-  harga     Int
-  satuan    String            @default("kg")
-  deskripsi String?           @db.Text
-  aktif     Boolean           @default(true)
-  createdAt DateTime          @default(now()) @map("created_at")
-  updatedAt DateTime          @updatedAt @map("updated_at")
-  transaksi TransaksiSampah[]
+  id           Int      @id @default(autoincrement())
+  kode         String   @unique
+  kategori     String
+  nama         String
+  hargaBeli    Int      @map("harga_beli")
+  hargaJualEst Int      @default(0) @map("harga_jual_est")
+  satuan       String   @default("kg")
+  stokTersedia Float    @default(0) @map("stok_tersedia")
+  deskripsi    String?  @db.Text
+  aktif        Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
+  setoranItems   SetoranItem[]
+  penjualanItems PenjualanPengepulItem[]
+
+  @@index([kategori])
+  @@index([aktif])
   @@map("kategori_sampahs")
 }
 
-model TransaksiSampah {
-  id          Int            @id @default(autoincrement())
-  kodeTrx     String         @unique @map("kode_transaksi")
-  nasabahId   Int            @map("nasabah_id")
-  kategoriId  Int            @map("kategori_id")
-  berat       Float
-  hargaSatuan Int            @map("harga_satuan")
-  totalRupiah Int            @map("total_rupiah")
-  metode      String         @default("tabungan")
-  tanggal     DateTime       @default(now())
-  createdAt   DateTime       @default(now()) @map("created_at")
-  kategori    KategoriSampah @relation(fields: [kategoriId], references: [id])
-  nasabah     Nasabah        @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+model Setoran {
+  id               Int             @id @default(autoincrement())
+  kodeNota         String          @unique @map("kode_nota")
+  nasabahId        Int             @map("nasabah_id")
+  petugasId        Int             @map("petugas_id")
+  metode           MetodeSetor     @default(TABUNGAN)
+  totalKg          Float           @default(0) @map("total_kg")
+  totalUnit        Float           @default(0) @map("total_unit")
+  totalRupiah      Int             @map("total_rupiah")
+  status           StatusTransaksi @default(AKTIF)
+  alasanBatal      String?         @map("alasan_batal")
+  dibatalkanOlehId Int?            @map("dibatalkan_oleh_id")
+  dibatalkanPada   DateTime?       @map("dibatalkan_pada")
+  tanggal          DateTime        @default(now())
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  nasabah        Nasabah       @relation(fields: [nasabahId], references: [id], onDelete: Restrict)
+  petugas        User          @relation("SetoranPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
+  dibatalkanOleh User?         @relation("SetoranDibatalkanOleh", fields: [dibatalkanOlehId], references: [id], onDelete: SetNull)
+  items          SetoranItem[]
 
   @@index([nasabahId])
-  @@index([kategoriId])
+  @@index([petugasId])
   @@index([tanggal])
-  @@map("transaksi_sampahs")
+  @@index([status])
+  @@map("setorans")
+}
+
+model SetoranItem {
+  id             Int    @id @default(autoincrement())
+  setoranId      Int    @map("setoran_id")
+  kategoriId     Int    @map("kategori_id")
+  jumlah         Float
+  satuan         String
+  hargaSatuan    Int    @map("harga_satuan")
+  subtotalRupiah Int    @map("subtotal_rupiah")
+
+  setoran  Setoran        @relation(fields: [setoranId], references: [id], onDelete: Cascade)
+  kategori KategoriSampah @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+
+  @@index([setoranId])
+  @@index([kategoriId])
+  @@map("setoran_items")
 }
 
 model Penarikan {
-  id            Int      @id @default(autoincrement())
-  kodePenarikan String   @unique @map("kode_penarikan")
-  nasabahId     Int      @map("nasabah_id")
-  nominal       Int
-  catatan       String?
-  tanggal       DateTime @default(now())
-  createdAt     DateTime @default(now()) @map("created_at")
-  nasabah       Nasabah  @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+  id               Int             @id @default(autoincrement())
+  kodePenarikan    String          @unique @map("kode_penarikan")
+  nasabahId        Int             @map("nasabah_id")
+  petugasId        Int             @map("petugas_id")
+  nominal          Int
+  catatan          String?
+  status           StatusTransaksi @default(AKTIF)
+  alasanBatal      String?         @map("alasan_batal")
+  dibatalkanOlehId Int?            @map("dibatalkan_oleh_id")
+  dibatalkanPada   DateTime?       @map("dibatalkan_pada")
+  tanggal          DateTime        @default(now())
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  nasabah        Nasabah @relation(fields: [nasabahId], references: [id], onDelete: Restrict)
+  petugas        User    @relation("PenarikanPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
+  dibatalkanOleh User?   @relation("PenarikanDibatalkanOleh", fields: [dibatalkanOlehId], references: [id], onDelete: SetNull)
 
   @@index([nasabahId])
+  @@index([petugasId])
+  @@index([tanggal])
+  @@index([status])
   @@map("penarikan_saldos")
+}
+
+model PenjualanPengepul {
+  id              Int      @id @default(autoincrement())
+  kodePenjualan   String   @unique @map("kode_penjualan")
+  namaPengepul    String   @map("nama_pengepul")
+  petugasId       Int      @map("petugas_id")
+  totalKg         Float    @default(0) @map("total_kg")
+  totalUnit       Float    @default(0) @map("total_unit")
+  totalPendapatan Int      @map("total_pendapatan")
+  catatan         String?
+  tanggal         DateTime @default(now())
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  petugas User                    @relation("PenjualanPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
+  items   PenjualanPengepulItem[]
+
+  @@index([petugasId])
+  @@index([tanggal])
+  @@map("penjualan_pengepuls")
+}
+
+model PenjualanPengepulItem {
+  id             Int    @id @default(autoincrement())
+  penjualanId    Int    @map("penjualan_id")
+  kategoriId     Int    @map("kategori_id")
+  jumlah         Float
+  satuan         String
+  hargaJual      Int    @map("harga_jual")
+  subtotalRupiah Int    @map("subtotal_rupiah")
+
+  penjualan PenjualanPengepul @relation(fields: [penjualanId], references: [id], onDelete: Cascade)
+  kategori  KategoriSampah    @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+
+  @@index([penjualanId])
+  @@index([kategoriId])
+  @@map("penjualan_pengepul_items")
 }
