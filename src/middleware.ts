@@ -7,7 +7,10 @@ import { authConfig } from '@/lib/auth.config';
 
 const { auth } = NextAuth(authConfig);
 
-const PUBLIC_PATHS = ['/login', '/lupa-password'];
+// Halaman publik yang bebas diakses tanpa login
+const PUBLIC_OPEN_PATHS = ['/'];
+// Halaman autentikasi yang redirect ke dashboard/portal jika user sudah login
+const AUTH_ONLY_GUEST_PATHS = ['/login', '/register', '/lupa-password'];
 const ADMIN_ONLY_PATHS = ['/pengguna'];
 const STAFF_PATHS = [
   '/dashboard',
@@ -27,20 +30,27 @@ export default auth((req) => {
   const isLoggedIn = Boolean(session?.user?.id);
   const role = session?.user?.role;
 
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  // Landing page "/" selalu dapat diakses baik tamu maupun pengguna yang sudah login
+  if (PUBLIC_OPEN_PATHS.includes(pathname)) {
+    return NextResponse.next();
+  }
 
-  // Belum login: hanya boleh akses halaman publik
+  const isGuestAuthPage = AUTH_ONLY_GUEST_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
+
+  // Belum login: hanya boleh akses halaman publik / guest auth
   if (!isLoggedIn) {
-    if (isPublic) return NextResponse.next();
+    if (isGuestAuthPage) return NextResponse.next();
     const loginUrl = new URL('/login', req.nextUrl);
-    if (pathname !== '/' && pathname !== '/login') {
+    if (pathname !== '/login') {
       loginUrl.searchParams.set('next', pathname);
     }
     return NextResponse.redirect(loginUrl);
   }
 
-  // Sudah login & buka halaman login/lupa-password → arahkan sesuai role
-  if (isPublic) {
+  // Sudah login & buka halaman login/register/lupa-password → arahkan sesuai role
+  if (isGuestAuthPage) {
     const dest = role === 'NASABAH' ? '/portal' : '/dashboard';
     return NextResponse.redirect(new URL(dest, req.nextUrl));
   }
