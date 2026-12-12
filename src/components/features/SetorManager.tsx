@@ -149,6 +149,13 @@ export default function SetorManager({
     if (initialNasabahId) setNasabahId(initialNasabahId);
   }, [initialOpen, initialNasabahId]);
 
+  const handleCreateOpenChange = (open: boolean) => {
+    setOpenCreate(open);
+    if (!open && (initialOpen || initialNasabahId)) {
+      router.replace('/setor', { scroll: false });
+    }
+  };
+
   const katalogMap = useMemo(
     () => new Map(katalogOptions.map((k) => [k.id, k])),
     [katalogOptions]
@@ -227,7 +234,7 @@ export default function SetorManager({
       }
 
       toast.success(json.message || 'Nota setoran berhasil disimpan.');
-      setOpenCreate(false);
+      handleCreateOpenChange(false);
       setNasabahId(null);
       setMetode('TABUNGAN');
       setRows([{ uid: makeUid(), kategoriId: null, jumlah: '' }]);
@@ -305,6 +312,110 @@ export default function SetorManager({
         </Button>
       </div>
 
+      {/* Mobile Card View (< md) */}
+      <div className="space-y-3 md:hidden">
+        {setoranList.length === 0 ? (
+          <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+            Belum ada catatan nota setoran yang cocok.
+          </div>
+        ) : (
+          setoranList.map((s) => (
+            <div
+              key={s.id}
+              className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                s.status === 'DIBATALKAN' ? 'bg-rose-50/40 opacity-75' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold text-emerald-800">{s.kodeNota}</div>
+                  <div className="mt-0.5 text-sm font-bold text-slate-900">{s.namaNasabah}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {s.kodeNasabah} • {formatTanggalPendek(s.tanggal)}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div
+                    className={`text-base font-extrabold ${
+                      s.status === 'DIBATALKAN' ? 'line-through text-slate-400' : 'text-emerald-700'
+                    }`}
+                  >
+                    {formatRupiah(s.totalRupiah)}
+                  </div>
+                  <div className="mt-1 flex justify-end gap-1">
+                    <Badge variant={s.metode === 'TABUNGAN' ? 'success' : 'info'}>
+                      {s.metode === 'TABUNGAN' ? 'Tabungan' : 'Tunai'}
+                    </Badge>
+                    {s.status === 'DIBATALKAN' && <Badge variant="destructive">Void</Badge>}
+                  </div>
+                </div>
+              </div>
+
+              <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-700">
+                {s.items.map((it) => (
+                  <li key={it.id} className="flex justify-between gap-2">
+                    <span className="truncate">{it.namaKategori}</span>
+                    <strong className="shrink-0">
+                      {formatAngka(it.jumlah, 2)} {it.satuan}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+
+              {s.status === 'DIBATALKAN' && s.alasanBatal && (
+                <div className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                  Alasan batal: {s.alasanBatal}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <span className="text-[11px] text-muted-foreground">Petugas: {s.petugasNama}</span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setStrukNota({
+                        kodeNota: s.kodeNota,
+                        tanggal: s.tanggal,
+                        namaNasabah: s.namaNasabah,
+                        kodeNasabah: s.kodeNasabah,
+                        petugasNama: s.petugasNama,
+                        metode: s.metode,
+                        status: s.status,
+                        alasanBatal: s.alasanBatal,
+                        totalKg: s.totalKg,
+                        totalUnit: s.totalUnit,
+                        totalRupiah: s.totalRupiah,
+                        items: s.items,
+                      })
+                    }
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>Struk</span>
+                  </Button>
+                  {s.status === 'AKTIF' && s.canVoid && (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => {
+                        setVoidTarget(s);
+                        setAlasanBatal('');
+                      }}
+                    >
+                      <Ban className="h-3.5 w-3.5" />
+                      <span>Void</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden md:block">
       <Table wrapperLabel="Riwayat nota setoran sampah">
         <TableHeader>
           <TableRow>
@@ -421,9 +532,10 @@ export default function SetorManager({
           )}
         </TableBody>
       </Table>
+      </div>
 
       {/* Dialog Input 1 Nota Multi-Item */}
-      <Dialog open={openCreate} onOpenChange={setOpenCreate}>
+      <Dialog open={openCreate} onOpenChange={handleCreateOpenChange}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Input Nota Setor Sampah (Multi-Item)</DialogTitle>

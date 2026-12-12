@@ -262,6 +262,129 @@ export default function NasabahManager({ nasabahList, role, offset }: Props) {
         </Button>
       </div>
 
+      {/* Mobile Card View (< md) */}
+      <div className="space-y-3 md:hidden">
+        {nasabahList.length === 0 ? (
+          <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+            Tidak ada data warga yang cocok.
+          </div>
+        ) : (
+          nasabahList.map((n) => (
+            <div
+              key={n.id}
+              className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                !n.aktif ? 'opacity-65' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {n.kodeNasabah}
+                    </Badge>
+                    {!n.aktif && <Badge variant="destructive">Nonaktif</Badge>}
+                    {n.usernameAkun && (
+                      <span className="text-[11px] font-medium text-emerald-700">
+                        @{n.usernameAkun}
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    href={`/nasabah/${n.id}`}
+                    className="mt-1.5 block truncate text-base font-bold text-slate-900 hover:text-emerald-700"
+                  >
+                    {n.nama}
+                  </Link>
+                  {(n.rt || n.rw) && (
+                    <div className="text-xs text-muted-foreground">
+                      {[n.rt ? `RT ${n.rt}` : null, n.rw ? `RW ${n.rw}` : null]
+                        .filter(Boolean)
+                        .join(' / ')}
+                    </div>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-[11px] font-semibold uppercase text-muted-foreground">
+                    Saldo
+                  </div>
+                  <div className="text-base font-extrabold text-emerald-700">
+                    {formatRupiah(n.saldo)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
+                <div className="text-slate-700">
+                  Sampah: <strong>{formatAngka(n.totalSampahKg, 2)} Kg</strong>
+                  {n.totalSampahUnit > 0 && ` • ${formatAngka(n.totalSampahUnit, 1)} buah`}
+                </div>
+                {n.noHp && (
+                  <a
+                    href={`https://wa.me/${formatNoHpWa(n.noHp)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    <span>{n.noHp}</span>
+                  </a>
+                )}
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+                <Button asChild size="sm" variant="outline" className="flex-1">
+                  <Link href={`/nasabah/${n.id}`}>
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Detail</span>
+                  </Link>
+                </Button>
+                {n.aktif && (
+                  <Button
+                    size="sm"
+                    variant="default"
+                    className="flex-1"
+                    onClick={() => {
+                      setTarikTarget(n);
+                      setNominal('');
+                      setCatatan('');
+                    }}
+                  >
+                    <Wallet className="h-3.5 w-3.5" />
+                    <span>Tarik</span>
+                  </Button>
+                )}
+                <Button size="icon" variant="outline" title="Edit warga" onClick={() => openEdit(n)}>
+                  <Pencil className="h-4 w-4 text-sky-700" />
+                </Button>
+                {role === 'ADMIN' &&
+                  (n.aktif ? (
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      title="Nonaktifkan / hapus"
+                      onClick={() => setDeleteTarget(n)}
+                    >
+                      <Trash2 className="h-4 w-4 text-rose-600" />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      title="Aktifkan kembali"
+                      disabled={loading}
+                      onClick={() => handleReactivate(n)}
+                    >
+                      <UserCheck className="h-4 w-4 text-emerald-700" />
+                    </Button>
+                  ))}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden md:block">
       <Table wrapperLabel="Daftar warga nasabah PKK">
         <TableHeader>
           <TableRow>
@@ -393,6 +516,7 @@ export default function NasabahManager({ nasabahList, role, offset }: Props) {
           )}
         </TableBody>
       </Table>
+      </div>
 
       {/* Dialog Tambah / Edit Warga */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>

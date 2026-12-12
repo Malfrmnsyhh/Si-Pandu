@@ -4,7 +4,7 @@
 
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { AlertTriangle, LogOut, Recycle } from 'lucide-react';
+import { AlertTriangle, LogOut, Recycle, Tags } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -33,6 +33,12 @@ export default function PortalHeader({ nama, kodeNasabah, emailVerified }: Props
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <Button asChild variant="ghost" size="sm" className="text-emerald-800 hover:bg-emerald-50">
+            <Link href="/#katalog">
+              <Tags className="h-4 w-4" />
+              <span className="hidden sm:inline">Daftar Harga</span>
+            </Link>
+          </Button>
           {!emailVerified && (
             <Link href="/verifikasi" className="hidden sm:inline-flex">
               <Badge variant="warning" className="gap-1">

@@ -98,6 +98,93 @@ export default function PortalClientView({
               <CardTitle>Riwayat Setoran Sampah Anda</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* Mobile Card View (< md) */}
+              <div className="space-y-3 md:hidden">
+                {setoranList.length === 0 ? (
+                  <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+                    Belum ada catatan setoran sampah.
+                  </div>
+                ) : (
+                  setoranList.map((s) => (
+                    <div
+                      key={s.id}
+                      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                        s.status === 'DIBATALKAN' ? 'opacity-65' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono text-xs font-bold text-emerald-800">
+                            {s.kodeNota}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {formatTanggalPendek(s.tanggal)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div
+                            className={`text-base font-extrabold ${
+                              s.status === 'DIBATALKAN'
+                                ? 'line-through text-slate-400'
+                                : 'text-emerald-700'
+                            }`}
+                          >
+                            {formatRupiah(s.totalRupiah)}
+                          </div>
+                          <div className="mt-1 flex justify-end gap-1">
+                            <Badge variant={s.metode === 'TABUNGAN' ? 'success' : 'info'}>
+                              {s.metode === 'TABUNGAN' ? 'Tabungan' : 'Tunai'}
+                            </Badge>
+                            {s.status === 'DIBATALKAN' && (
+                              <Badge variant="destructive">Dibatalkan</Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-700">
+                        {s.items.map((it) => (
+                          <li key={it.id} className="flex justify-between gap-2">
+                            <span>{it.namaKategori}</span>
+                            <strong>
+                              {formatAngka(it.jumlah, 2)} {it.satuan}
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="mt-3 flex justify-end border-t border-slate-100 pt-2.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setStrukNota({
+                              kodeNota: s.kodeNota,
+                              tanggal: s.tanggal,
+                              namaNasabah,
+                              kodeNasabah,
+                              petugasNama: s.petugasNama,
+                              metode: s.metode,
+                              status: s.status,
+                              alasanBatal: s.alasanBatal,
+                              totalKg: s.totalKg,
+                              totalUnit: s.totalUnit,
+                              totalRupiah: s.totalRupiah,
+                              items: s.items,
+                            })
+                          }
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          <span>Lihat &amp; Cetak Struk</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View (>= md) */}
+              <div className="hidden md:block">
               <Table wrapperLabel="Riwayat setoran pribadi">
                 <TableHeader>
                   <TableRow>
@@ -180,6 +267,7 @@ export default function PortalClientView({
                   )}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -190,6 +278,54 @@ export default function PortalClientView({
               <CardTitle>Riwayat Pencairan Saldo</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* Mobile Card View (< md) */}
+              <div className="space-y-3 md:hidden">
+                {penarikanList.length === 0 ? (
+                  <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+                    Belum ada riwayat penarikan saldo.
+                  </div>
+                ) : (
+                  penarikanList.map((p) => (
+                    <div
+                      key={p.id}
+                      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                        p.status === 'DIBATALKAN' ? 'opacity-65' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-mono text-xs font-bold text-slate-900">
+                            {p.kodePenarikan}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {formatTanggalPendek(p.tanggal)}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-base font-extrabold text-rose-700">
+                            - {formatRupiah(p.nominal)}
+                          </div>
+                          <Badge
+                            variant={p.status === 'AKTIF' ? 'success' : 'destructive'}
+                            className="mt-1"
+                          >
+                            {p.status}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 border-t border-slate-100 pt-2 text-xs text-slate-600">
+                        <div>{p.catatan || 'Pencairan tunai di sekretariat PKK'}</div>
+                        <div className="mt-0.5 text-[11px] text-muted-foreground">
+                          Petugas: {p.petugasNama}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View (>= md) */}
+              <div className="hidden md:block">
               <Table wrapperLabel="Riwayat penarikan pribadi">
                 <TableHeader>
                   <TableRow>
@@ -236,6 +372,7 @@ export default function PortalClientView({
                   )}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
