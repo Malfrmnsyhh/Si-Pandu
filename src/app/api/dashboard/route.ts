@@ -42,13 +42,13 @@ export async function GET() {
     // Transaksi 7 hari terakhir (untuk grafik tren)
     prisma.$queryRaw<{ tanggal: string; totalBerat: number; totalNilai: number }[]>`
       SELECT 
-        DATE(tanggal) as tanggal,
-        SUM(berat) as totalBerat,
-        SUM(total_rupiah) as totalNilai
+        TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal,
+        CAST(COALESCE(SUM(berat), 0) AS DOUBLE PRECISION) AS "totalBerat",
+        CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
       FROM transaksi_sampahs
-      WHERE tanggal >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-      GROUP BY DATE(tanggal)
-      ORDER BY DATE(tanggal) ASC
+      WHERE tanggal >= NOW() - INTERVAL '7 days'
+      GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
+      ORDER BY tanggal ASC
     `,
 
     // 5 Transaksi terbaru
@@ -65,11 +65,11 @@ export async function GET() {
     prisma.$queryRaw<{ kategori: string; totalBerat: number }[]>`
       SELECT 
         ks.kategori,
-        SUM(ts.berat) as totalBerat
+        CAST(COALESCE(SUM(ts.berat), 0) AS DOUBLE PRECISION) AS "totalBerat"
       FROM transaksi_sampahs ts
       JOIN kategori_sampahs ks ON ts.kategori_id = ks.id
       GROUP BY ks.kategori
-      ORDER BY totalBerat DESC
+      ORDER BY "totalBerat" DESC
       LIMIT 6
     `,
   ]);

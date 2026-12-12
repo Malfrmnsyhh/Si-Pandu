@@ -1,15 +1,14 @@
 'use client';
 // src/components/TopNavbar.tsx
 
-import { formatTanggalIndo } from '@/lib/utils';
 import { signOut } from 'next-auth/react';
 
 interface TopNavbarProps {
   adminName: string;
+  tanggalHariIni: string;
 }
 
-export default function TopNavbar({ adminName }: TopNavbarProps) {
-  const tanggalHariIni = formatTanggalIndo(new Date());
+export default function TopNavbar({ adminName, tanggalHariIni }: TopNavbarProps) {
 
   return (
     <header

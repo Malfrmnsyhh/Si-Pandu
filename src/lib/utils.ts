@@ -21,6 +21,7 @@ export function formatRupiah(amount: number): string {
 export function formatTanggalIndo(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toLocaleDateString('id-ID', {
+    timeZone: 'Asia/Jakarta',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -35,6 +36,7 @@ export function formatTanggalIndo(date: Date | string): string {
 export function formatTanggalPendek(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

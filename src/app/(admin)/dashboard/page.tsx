@@ -8,6 +8,8 @@ import ModalTambahNasabah from '@/components/ModalTambahNasabah';
 import ModalSetorSampah from '@/components/ModalSetorSampah';
 import { TransaksiSampah, Nasabah, KategoriSampah } from '@prisma/client';
 
+export const dynamic = 'force-dynamic';
+
 type TransaksiWithRelations = TransaksiSampah & {
   nasabah: Pick<Nasabah, 'nama' | 'kodeNasabah'> | null;
   kategori: Pick<KategoriSampah, 'nama' | 'satuan'> | null;
@@ -17,7 +19,17 @@ async function getDashboardData() {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [totalNasabah, sumSampah, sumSaldo, sumNilaiBulanIni, transaksiTerbaru, nasabahList, kategoriList] = await Promise.all([
+  const [
+    totalNasabah,
+    sumSampah,
+    sumSaldo,
+    sumNilaiBulanIni,
+    transaksiTerbaru,
+    nasabahList,
+    kategoriList,
+    tren7Hari,
+    distribusiKategori,
+  ] = await Promise.all([
     prisma.nasabah.count(),
     prisma.nasabah.aggregate({ _sum: { totalSampah: true } }),
     prisma.nasabah.aggregate({ _sum: { saldo: true } }),
@@ -33,8 +45,31 @@ async function getDashboardData() {
         kategori: { select: { nama: true, satuan: true } },
       },
     }) as Promise<TransaksiWithRelations[]>,
-    prisma.nasabah.findMany({ orderBy: { nama: 'asc' } }),
+    prisma.nasabah.findMany({
+      orderBy: { nama: 'asc' },
+      select: { id: true, nama: true, kodeNasabah: true },
+    }),
     prisma.kategoriSampah.findMany({ where: { aktif: true }, orderBy: { kode: 'asc' } }),
+    prisma.$queryRaw<{ tanggal: string; totalBerat: number; totalNilai: number }[]>`
+      SELECT
+        TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal,
+        CAST(COALESCE(SUM(berat), 0) AS DOUBLE PRECISION) AS "totalBerat",
+        CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
+      FROM transaksi_sampahs
+      WHERE tanggal >= NOW() - INTERVAL '7 days'
+      GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
+      ORDER BY tanggal ASC
+    `,
+    prisma.$queryRaw<{ kategori: string; totalBerat: number }[]>`
+      SELECT
+        ks.kategori,
+        CAST(COALESCE(SUM(ts.berat), 0) AS DOUBLE PRECISION) AS "totalBerat"
+      FROM transaksi_sampahs ts
+      JOIN kategori_sampahs ks ON ts.kategori_id = ks.id
+      GROUP BY ks.kategori
+      ORDER BY "totalBerat" DESC
+      LIMIT 6
+    `,
   ]);
 
   return {
@@ -45,6 +80,15 @@ async function getDashboardData() {
     transaksiTerbaru,
     nasabahList,
     kategoriList,
+    tren7Hari: tren7Hari.map((t) => ({
+      tanggal: t.tanggal,
+      totalBerat: Number(t.totalBerat),
+      totalNilai: Number(t.totalNilai),
+    })),
+    distribusiKategori: distribusiKategori.map((d) => ({
+      kategori: d.kategori,
+      totalBerat: Number(d.totalBerat),
+    })),
   };
 }
 
@@ -134,7 +178,10 @@ export default async function DashboardPage() {
       </div>
 
       {/* Charts (Client Component) */}
-      <DashboardCharts />
+      <DashboardCharts
+        tren7Hari={data.tren7Hari}
+        distribusiKategori={data.distribusiKategori}
+      />
 
       {/* Transaksi Terbaru */}
       <div className="content-card mt-4">
