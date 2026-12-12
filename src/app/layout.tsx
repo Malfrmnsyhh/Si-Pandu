@@ -1,38 +1,32 @@
 // src/app/layout.tsx
-// Root layout - dibungkus SessionProvider NextAuth
+// Root layout — Plus Jakarta Sans via next/font, SessionProvider, & Sonner Toaster
 
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Toaster } from 'sonner';
 import SessionProviderWrapper from '@/components/SessionProviderWrapper';
-import BootstrapClient from '@/components/BootstrapClient';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import '@/styles/globals.css';
 
-const inter = Inter({ subsets: ['latin'] });
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-plus-jakarta',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'Si Pandu - Sistem Bank Sampah PKK',
-  description: 'Sistem Informasi Pengelolaan Bank Sampah dan Tabungan Kas Warga PKK',
+  title: 'Si Pandu — Sistem Bank Sampah & Tabungan Kas PKK',
+  description:
+    'Sistem Informasi Pengelolaan Bank Sampah, Buku Tabungan Warga, dan Pembukuan Kas PKK',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
-      <head>
-        <link
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-          rel="stylesheet"
-        />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className={inter.className} style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+    <html lang="id" className={plusJakarta.variable}>
+      <body className="min-h-screen bg-background font-sans text-foreground">
         <SessionProviderWrapper>
-          <BootstrapClient />
           {children}
+          <Toaster richColors position="top-right" closeButton />
         </SessionProviderWrapper>
       </body>
     </html>

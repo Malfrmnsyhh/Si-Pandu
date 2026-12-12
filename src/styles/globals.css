@@ -1,116 +1,74 @@
-/* src/styles/globals.css
-   Style global Si Pandu Next.js Edition
-   Identik dengan c:\Project\css\style.css
-*/
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --pkk-primary: #198754;
-  --pkk-primary-dark: #0f5132;
-  --pkk-primary-light: #d1e7dd;
-  --pkk-accent: #20c997;
-  --pkk-bg: #f8faf9;
-  --pkk-card-bg: #ffffff;
-  --pkk-text-dark: #212529;
-  --pkk-text-muted: #6c757d;
-  --pkk-border: #e9ecef;
-}
-
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  background-color: var(--pkk-bg);
-  color: var(--pkk-text-dark);
-  min-height: 100vh;
-}
-
-/* Login Page */
-.login-body {
-  background: linear-gradient(135deg, #0f5132 0%, #198754 50%, #20c997 100%);
-}
-
-.login-card {
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  width: 100%;
-  max-width: 420px;
-  overflow: hidden;
-}
-
-/* Content Area */
-#content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Stat Cards di Dashboard */
-.stat-card {
-  border: 1px solid var(--pkk-border);
-  border-radius: 16px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-}
-
-.stat-icon-badge {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-}
-
-.stat-icon-green { background: #d1fae5; color: #065f46; }
-.stat-icon-blue  { background: #dbeafe; color: #1e40af; }
-.stat-icon-orange{ background: #fef3c7; color: #92400e; }
-.stat-icon-purple{ background: #ede9fe; color: #5b21b6; }
-
-/* Content Card */
-.content-card {
-  background: white;
-  border: 1px solid var(--pkk-border);
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-/* Tabel */
-.table thead th {
-  background: #f8f9fa;
-  border-bottom: 2px solid var(--pkk-border);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--pkk-text-muted);
-  white-space: nowrap;
-}
-
-.table tbody td {
-  vertical-align: middle;
-  font-size: 0.9rem;
-}
-
-/* Print Style untuk Struk */
-@media print {
-  #sidebar,
-  header,
-  .modal-footer,
-  .btn,
-  nav {
-    display: none !important;
+@layer base {
+  :root {
+    --background: 150 20% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 160 84% 30%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 152 25% 94%;
+    --secondary-foreground: 160 84% 20%;
+    --muted: 210 20% 95%;
+    --muted-foreground: 215 16% 44%;
+    --accent: 152 40% 92%;
+    --accent-foreground: 160 84% 22%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 20% 89%;
+    --input: 214 20% 86%;
+    --ring: 160 84% 30%;
+    --radius: 0.75rem;
   }
-  .modal-content {
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+/* Print Stylesheet terisolasi untuk Struk Bank Sampah (Thermal 58/80mm & A5) */
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #area-cetak-struk,
+  #area-cetak-struk * {
+    visibility: visible !important;
+  }
+
+  #area-cetak-struk {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: 0 auto !important;
+    padding: 8px !important;
+    width: 100% !important;
+    max-width: 80mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
   }
-  body {
-    background: white;
+
+  #area-cetak-struk.print-a5 {
+    max-width: 148mm !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }
