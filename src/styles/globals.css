@@ -4,6 +4,67 @@
 
 @layer base {
   :root {
+    /* =====================================================================
+       Si Pandu v2.0 Design System Color Tokens (Single Source of Truth)
+       Stored as space-separated RGB channels for Tailwind opacity support.
+       ===================================================================== */
+
+    /* Baltic Blue (100 darkest -> 900 lightest) */
+    --color-baltic-blue-100: 7 18 25;      /* #071219 */
+    --color-baltic-blue-200: 14 35 49;     /* #0e2331 */
+    --color-baltic-blue-300: 21 53 74;     /* #15354a */
+    --color-baltic-blue-400: 28 70 99;     /* #1c4663 */
+    --color-baltic-blue-500: 34 87 122;    /* #22577a */
+    --color-baltic-blue-600: 50 127 178;   /* #327fb2 */
+    --color-baltic-blue-700: 90 161 209;   /* #5aa1d1 */
+    --color-baltic-blue-800: 145 193 224;  /* #91c1e0 */
+    --color-baltic-blue-900: 200 224 240;  /* #c8e0f0 */
+
+    /* Tropical Teal (100 darkest -> 900 lightest) */
+    --color-tropical-teal-100: 11 32 33;   /* #0b2021 */
+    --color-tropical-teal-200: 22 65 65;   /* #164141 */
+    --color-tropical-teal-300: 34 97 98;   /* #226162 */
+    --color-tropical-teal-400: 45 129 131; /* #2d8183 */
+    --color-tropical-teal-500: 56 163 165; /* #38a3a5 */
+    --color-tropical-teal-600: 82 194 196; /* #52c2c4 */
+    --color-tropical-teal-700: 125 209 211;/* #7dd1d3 */
+    --color-tropical-teal-800: 168 224 225;/* #a8e0e1 */
+    --color-tropical-teal-900: 212 240 240;/* #d4f0f0 */
+
+    /* Brand Emerald (100 darkest -> 900 lightest) */
+    --color-emerald-100: 14 44 31;         /* #0e2c1f */
+    --color-emerald-200: 27 89 62;         /* #1b593e */
+    --color-emerald-300: 41 133 93;        /* #29855d */
+    --color-emerald-400: 55 178 124;       /* #37b27c */
+    --color-emerald-500: 87 204 153;       /* #57cc99 */
+    --color-emerald-600: 121 214 173;      /* #79d6ad */
+    --color-emerald-700: 154 224 194;      /* #9ae0c2 */
+    --color-emerald-800: 188 234 214;      /* #bcead6 */
+    --color-emerald-900: 221 245 235;      /* #ddf5eb */
+
+    /* Light Green (100 darkest -> 900 lightest) */
+    --color-light-green-100: 9 64 22;      /* #094016 */
+    --color-light-green-200: 18 129 44;    /* #12812c */
+    --color-light-green-300: 28 193 66;    /* #1cc142 */
+    --color-light-green-400: 66 228 104;   /* #42e468 */
+    --color-light-green-500: 128 237 153;  /* #80ed99 */
+    --color-light-green-600: 155 241 175;  /* #9bf1af */
+    --color-light-green-700: 180 244 195;  /* #b4f4c3 */
+    --color-light-green-800: 205 248 215;  /* #cdf8d7 */
+    --color-light-green-900: 230 251 235;  /* #e6fbeb */
+
+    /* Tea Green (100 darkest -> 900 lightest) */
+    --color-tea-green-100: 9 81 16;        /* #095110 */
+    --color-tea-green-200: 17 162 32;      /* #11a220 */
+    --color-tea-green-300: 37 232 57;      /* #25e839 */
+    --color-tea-green-400: 118 241 131;    /* #76f183 */
+    --color-tea-green-500: 199 249 204;    /* #c7f9cc */
+    --color-tea-green-600: 211 250 215;    /* #d3fad7 */
+    --color-tea-green-700: 222 252 225;    /* #defce1 */
+    --color-tea-green-800: 233 253 235;    /* #e9fdeb */
+    --color-tea-green-900: 244 254 245;    /* #f4fef5 */
+
+    /* shadcn/ui semantic variables (preserved for /dashboard & /portal parity) */
     --background: 150 20% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
@@ -30,8 +91,12 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased font-sans;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
