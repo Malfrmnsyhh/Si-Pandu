@@ -15,8 +15,8 @@ export async function GET(request: NextRequest) {
   const kategori = searchParams.get('kategori') || '';
 
   const where: Record<string, unknown> = { aktif: true };
-  if (q) where.OR = [{ nama: { contains: q } }, { kategori: { contains: q } }];
-  if (kategori) where.kategori = { contains: kategori };
+  if (q) where.OR = [{ nama: { contains: q, mode: 'insensitive' } }, { kategori: { contains: q, mode: 'insensitive' } }];
+  if (kategori) where.kategori = { contains: kategori, mode: 'insensitive' };
 
   const katalog = await prisma.kategoriSampah.findMany({
     where,

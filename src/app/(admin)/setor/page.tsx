@@ -17,8 +17,8 @@ async function getSetorData(q: string, tanggal: string) {
 
   if (q) {
     where.OR = [
-      { kodeTrx: { contains: q } },
-      { nasabah: { nama: { contains: q } } },
+      { kodeTrx: { contains: q, mode: 'insensitive' } },
+      { nasabah: { nama: { contains: q, mode: 'insensitive' } } },
     ];
   }
 

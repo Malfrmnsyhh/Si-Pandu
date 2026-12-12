@@ -33,9 +33,9 @@ export async function GET(request: NextRequest) {
 
   if (q) {
     where.OR = [
-      { kodeTrx: { contains: q } },
-      { nasabah: { nama: { contains: q } } },
-      { kategori: { nama: { contains: q } } },
+      { kodeTrx: { contains: q, mode: 'insensitive' } },
+      { nasabah: { nama: { contains: q, mode: 'insensitive' } } },
+      { kategori: { nama: { contains: q, mode: 'insensitive' } } },
     ];
   }
 

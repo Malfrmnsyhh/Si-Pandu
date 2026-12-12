@@ -7,8 +7,8 @@ import ModalUbahHarga from '@/components/ModalUbahHarga';
 
 async function getKatalog(q: string, kategori: string) {
   const where: Record<string, unknown> = {};
-  if (q) where.OR = [{ nama: { contains: q } }, { kategori: { contains: q } }];
-  if (kategori) where.kategori = { contains: kategori };
+  if (q) where.OR = [{ nama: { contains: q, mode: 'insensitive' } }, { kategori: { contains: q, mode: 'insensitive' } }];
+  if (kategori) where.kategori = { contains: kategori, mode: 'insensitive' };
 
   return prisma.kategoriSampah.findMany({
     where,

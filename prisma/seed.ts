@@ -84,17 +84,19 @@ async function main() {
   console.log('🌱 Memulai seeder database Si Pandu...');
 
   // 1. Buat Akun Admin
-  const hashedPassword = await bcrypt.hash('admin123', 12);
+  const adminUsername = process.env.ADMIN_USERNAME || 'admin';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+  const hashedPassword = await bcrypt.hash(adminPassword, 12);
   await prisma.user.upsert({
-    where: { username: 'admin' },
+    where: { username: adminUsername },
     update: {},
     create: {
-      username: 'admin',
+      username: adminUsername,
       password: hashedPassword,
       nama: 'Admin PKK',
     },
   });
-  console.log('✅ Akun admin berhasil dibuat (username: admin, password: admin123)');
+  console.log(`✅ Akun admin berhasil dibuat (username: ${adminUsername})`);
 
   // 2. Seed 57 Jenis Sampah BSI Surabaya
   let count = 0;

@@ -12,8 +12,8 @@ async function getNasabahList(q: string): Promise<Nasabah[]> {
     where: q
       ? {
           OR: [
-            { nama: { contains: q } },
-            { kodeNasabah: { contains: q } },
+            { nama: { contains: q, mode: 'insensitive' } },
+            { kodeNasabah: { contains: q, mode: 'insensitive' } },
           ],
         }
       : {},
