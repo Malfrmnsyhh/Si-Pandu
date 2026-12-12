@@ -1,119 +1,113 @@
-# Si Pandu Next.js Edition
-## Sistem Informasi Bank Sampah & Tabungan Kas PKK
+# Si Pandu v2.0 — Next.js Full-Stack Edition
 
-Versi modern dari **Si Pandu** yang dibangun ulang dengan **Next.js 15**, **TypeScript**, **Prisma ORM**, dan **NextAuth.js** — persis fitur yang sama dengan versi Laravel di `c:\Project`, tapi dengan arsitektur full-stack JavaScript modern.
+**Sistem Informasi Pengelolaan Bank Sampah, Buku Tabungan Warga, dan Pembukuan Kas PKK**
 
----
-
-## ⚡ Tech Stack
-
-| Layer | Teknologi |
-|---|---|
-| **Framework** | Next.js 15 (App Router) |
-| **Bahasa** | TypeScript |
-| **Database ORM** | Prisma (pengganti Eloquent) |
-| **Database** | MySQL |
-| **Autentikasi** | NextAuth.js v5 |
-| **UI / Style** | Bootstrap 5.3 + Custom CSS |
-| **Validasi Form** | React Hook Form + Zod |
-| **Deploy** | Vercel (gratis) |
+Dibangun ulang dengan **Next.js 15 (App Router)**, **TypeScript**, **Prisma ORM**, **PostgreSQL (Supabase / Self-Hosted)**, **NextAuth.js v5 (RBAC 3 Role)**, **Tailwind CSS + shadcn/ui**, **ExcelJS**, dan siap deploy menggunakan **Docker**.
 
 ---
 
-## 🗂️ Struktur Folder
+## Fitur Utama
 
-```
-c:/Project NextJS/
-├── prisma/
-│   ├── schema.prisma         # Definisi skema database (pengganti migrations/)
-│   └── seed.ts               # Seed 57 jenis sampah BSI Surabaya + admin awal
-│
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx                    # Root layout (SessionProvider)
-│   │   ├── page.tsx                      # Redirect root → /dashboard atau /login
-│   │   ├── login/page.tsx                # Halaman login admin
-│   │   ├── (admin)/
-│   │   │   ├── layout.tsx                # Layout sidebar + navbar untuk semua halaman admin
-│   │   │   ├── dashboard/page.tsx        # Dashboard KPI + charts
-│   │   │   ├── nasabah/page.tsx          # Data Warga / Nasabah
-│   │   │   ├── setor/page.tsx            # Pengumpulan / Setor Sampah
-│   │   │   ├── tabungan/page.tsx         # Buku Tabungan Warga
-│   │   │   └── katalog/page.tsx          # Master Harga Sampah (57 jenis)
-│   │   └── api/
-│   │       ├── auth/[...nextauth]/        # Endpoint autentikasi NextAuth
-│   │       ├── dashboard/route.ts        # GET metrik ringkasan dashboard
-│   │       ├── nasabah/route.ts          # GET list + POST tambah nasabah
-│   │       ├── nasabah/[id]/route.ts     # GET detail + DELETE hapus nasabah
-│   │       ├── setor/route.ts            # GET list + POST input setoran multi-item
-│   │       ├── setor/[id]/route.ts       # DELETE hapus transaksi
-│   │       ├── setor/export/route.ts     # GET export CSV
-│   │       ├── tabungan/route.ts         # GET list + POST tarik saldo
-│   │       └── katalog/route.ts          # GET list + PATCH ubah harga
-│   │
-│   ├── components/
-│   │   ├── Sidebar.tsx                   # Sidebar navigasi hijau (identik desain Laravel)
-│   │   ├── TopNavbar.tsx                 # Header topbar dengan tanggal & user badge
-│   │   ├── DashboardCharts.tsx           # Chart.js: Tren & Distribusi Sampah
-│   │   ├── ModalSetorSampah.tsx          # Modal multi-item dinamis setor sampah
-│   │   ├── ModalTambahNasabah.tsx        # Modal pendaftaran warga baru
-│   │   ├── NasabahActions.tsx            # Tombol Tarik Saldo & Hapus warga
-│   │   ├── StrukActions.tsx              # Tombol Cetak Struk & Hapus transaksi
-│   │   ├── ModalUbahHarga.tsx            # Modal ubah harga per jenis sampah
-│   │   └── SessionProviderWrapper.tsx    # NextAuth SessionProvider wrapper
-│   │
-│   ├── lib/
-│   │   ├── auth.ts                       # Konfigurasi NextAuth (CredentialsProvider)
-│   │   ├── prisma.ts                     # Singleton Prisma Client
-│   │   └── utils.ts                      # formatRupiah, formatTanggal, dll.
-│   │
-│   ├── middleware.ts                     # Route protection middleware NextAuth
-│   └── styles/globals.css               # Custom CSS (identik desain c:\Project\css\style.css)
-│
-├── .env.local                            # Variabel lingkungan (DATABASE_URL, NEXTAUTH_SECRET)
-├── .env.example                          # Template env untuk dibagikan ke tim
-├── next.config.js                        # Konfigurasi Next.js
-├── tsconfig.json                         # Konfigurasi TypeScript
-└── package.json                          # Dependencies
-```
+- **3 Role & RBAC Terpadu:**
+  - **`ADMIN` (Ketua PKK):** Dashboard, kelola petugas, kelola warga, CRUD master katalog harga & stok, setor sampah, pembatalan Soft-Void, penarikan saldo, penjualan ke pengepul/BSI, dan laporan kas + ekspor Excel/CSV.
+  - **`PETUGAS` (Bendahara / Lapangan):** Kelola warga, input setor sampah, proses pencairan saldo fisik, cetak struk, dan batalkan setoran inputan sendiri di hari yang sama.
+  - **`NASABAH` (Warga):** Portal mandiri (`/portal`) mobile-first (*read-only* untuk keuangan) untuk cek saldo, akumulasi sampah (`Kg` & `Buah`), riwayat setoran & penarikan, cetak struk pribadi, serta kelola email/kata sandi.
+- **Autentikasi & OTP Email 6 Digit:**
+  - Login 1 pintu berbasis `username` + `password` (`bcryptjs`), proteksi JWT di Edge Middleware, dan rate limiter.
+  - Aktivasi/ubah email & reset kata sandi via **OTP 6 digit** (hash SHA-256, TTL 10 menit, maks 5 percobaan, cooldown 60 detik).
+  - Abstraksi layanan email via `EMAIL_PROVIDER`: **`resend`** untuk pengembangan lokal, **`smtp`** (Nodemailer) untuk server produksi Docker, dan **`console`** untuk fallback offline.
+- **Siklus Hulu–Hilir & Akuntansi Atomik:**
+  - **1 Nota Multi-Item** (`setorans` + `setoran_items`) dengan snapshot harga beli & pemisahan satuan `kg` vs `buah`.
+  - **Soft-Void Aman:** Pembatalan transaksi menyimpan alasan & audit petugas serta membalik saldo, akumulasi, dan stok secara atomik (menolak void jika saldo warga sudah terlanjur dicairkan).
+  - **Penarikan Saldo Anti Race Condition:** Operasi kondisional atomik `saldo >= nominal`.
+  - **Hilir Pengepul/BSI & Kas PKK:** Pemantauan stok gudang, pencatatan penjualan ke pengepul, dan rekap arus kas bersih.
+- **Struk & Ekspor Aman:** Cetak struk terisolasi (Thermal 80mm & A5) serta ekspor **Excel (`.xlsx` via ExcelJS)** dan **CSV anti formula injection** terfilter periode WIB.
 
 ---
 
-## 🚀 Cara Menjalankan (Setelah Install Node.js)
+## Dokumentasi Proyek
 
-### Prasyarat
-- **Node.js** v18 atau lebih baru → Download di [nodejs.org](https://nodejs.org)
-- **Laragon** aktif (MySQL menyala) → Gunakan database yang sama: `db_banksampah_pkk`
+- Spesifikasi Produk, ERD, Flowchart, RBAC Matrix, API Spec & Test Cases: [`docs/PRD.md`](./docs/PRD.md)
+- Pelacakan Progres Pengembangan: [`docs/progres.md`](./docs/progres.md)
 
-### Langkah 1: Install Dependencies
+---
+
+## Menjalankan Secara Lokal (Development)
+
+### 1. Install Dependencies
 ```bash
-cd "c:\Project NextJS"
 npm install
 ```
 
-### Langkah 2: Setup Environment
-Salin file `.env.example` menjadi `.env.local`:
+### 2. Konfigurasi `.env`
+Salin `.env.example` menjadi `.env`:
 ```bash
-copy .env.example .env.local
+cp .env.example .env
 ```
-Isi `DATABASE_URL` dengan koneksi MySQL Laragon Anda:
-```
-DATABASE_URL="mysql://root@localhost:3306/db_banksampah_pkk"
-NEXTAUTH_SECRET="isi-dengan-string-random-panjang"
-NEXTAUTH_URL="http://localhost:3000"
+Isi koneksi database PostgreSQL (`DATABASE_URL` & `DIRECT_URL`), `AUTH_SECRET` / `NEXTAUTH_SECRET`, dan konfigurasi email lokal:
+```env
+# Lokal pakai Resend (atau "console" untuk cetak OTP ke terminal)
+EMAIL_PROVIDER="resend"
+RESEND_API_KEY="re_xxxxxxxxx"
+EMAIL_FROM="Si Pandu PKK <onboarding@resend.dev>"
 ```
 
-### Langkah 3: Migrate & Seed Database
+### 3. Migrasi Database & Seeder
 ```bash
-npx prisma migrate dev --name init
-npx prisma generate
+npm run db:migrate:deploy
+npm run db:generate
 npm run db:seed
 ```
+Akun demo awal yang dibuat seeder:
+- **Admin:** `admin` / `admin123` (atau sesuai `ADMIN_USERNAME` / `ADMIN_PASSWORD` di `.env`)
+- **Petugas:** `petugas1` / `petugas123`
+- **Warga (Portal `/portal`):** `w-001`, `w-002`, `w-003` / `warga123`
 
-### Langkah 4: Jalankan Server Development
+### 4. Jalankan Server Development
 ```bash
 npm run dev
 ```
-Buka browser: **http://localhost:3000**
+Buka `http://localhost:3000`.
 
 ---
+
+## Verifikasi & Pengujian
+
+```bash
+npm run typecheck   # Cek TypeScript strict
+npm run lint        # Cek ESLint
+npm test            # Jalankan unit test (kalkulasi, OTP, CSV/Excel, rate-limit, email provider)
+npm run build       # Build produksi Next.js standalone
+```
+
+---
+
+## Deploy Produksi dengan Docker
+
+Atur `.env` di server produksi dengan `EMAIL_PROVIDER="smtp"`:
+```env
+DATABASE_URL="postgresql://..."
+DIRECT_URL="postgresql://..."
+AUTH_SECRET="random-secret-minimal-32-karakter"
+NEXTAUTH_URL="https://sipandu.domainanda.com"
+AUTH_TRUST_HOST="true"
+
+EMAIL_PROVIDER="smtp"
+EMAIL_FROM="Si Pandu PKK <no-reply@domainanda.com>"
+SMTP_HOST="smtp.domainanda.com"
+SMTP_PORT="587"
+SMTP_SECURE="false"
+SMTP_USER="no-reply@domainanda.com"
+SMTP_PASS="password-smtp-anda"
+```
+
+Jalankan container:
+```bash
+docker compose up -d --build
+```
+Endpoint healthcheck tersedia di `GET /api/health`.
+
+Jika ingin menjalankan PostgreSQL lokal bersamaan via Docker:
+```bash
+docker compose --profile local-db up -d --build
+```
