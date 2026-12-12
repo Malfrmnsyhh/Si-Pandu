@@ -1,64 +1,89 @@
 // src/app/api/katalog/route.ts
-// GET /api/katalog - Semua jenis sampah + harga
+// GET  /api/katalog - Daftar jenis sampah + filter kategori/pencarian/status
+// POST /api/katalog - Tambah jenis sampah baru (khusus ADMIN)
 
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { NextRequest } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { apiOk, handleApiError } from '@/lib/api-response';
+import { requireAuth, requireRole } from '@/lib/rbac';
 
-export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const { searchParams } = new URL(request.url);
-  const q = searchParams.get('q') || '';
-  const kategori = searchParams.get('kategori') || '';
-
-  const where: Record<string, unknown> = { aktif: true };
-  if (q) where.OR = [{ nama: { contains: q, mode: 'insensitive' } }, { kategori: { contains: q, mode: 'insensitive' } }];
-  if (kategori) where.kategori = { contains: kategori, mode: 'insensitive' };
-
-  const katalog = await prisma.kategoriSampah.findMany({
-    where,
-    orderBy: [{ kategori: 'asc' }, { nama: 'asc' }],
-  });
-
-  // Kelompokkan berdasarkan kategori
-  const grouped = katalog.reduce<Record<string, typeof katalog>>((acc, item) => {
-    if (!acc[item.kategori]) acc[item.kategori] = [];
-    acc[item.kategori].push(item);
-    return acc;
-  }, {});
-
-  return NextResponse.json({ data: katalog, grouped, total: katalog.length });
-}
-
-const SchemaUbahHarga = z.object({
-  harga: z.number().int().positive('Harga harus lebih dari 0'),
+const SchemaTambahKatalog = z.object({
+  kode: z
+    .string()
+    .trim()
+    .min(2, 'Kode minimal 2 karakter')
+    .max(20, 'Kode maksimal 20 karakter')
+    .transform((v) => v.toUpperCase()),
+  kategori: z.string().trim().min(2, 'Kategori wajib diisi').transform((v) => v.toUpperCase()),
+  nama: z.string().trim().min(2, 'Nama jenis sampah minimal 2 karakter'),
+  hargaBeli: z.coerce.number().int().positive('Harga beli harus lebih dari Rp 0'),
+  hargaJualEst: z.coerce.number().int().min(0).default(0),
+  satuan: z.enum(['kg', 'buah']).default('kg'),
+  deskripsi: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
-export async function PATCH(request: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function GET(request: NextRequest) {
+  const { error } = await requireAuth();
+  if (error) return error;
 
   try {
     const { searchParams } = new URL(request.url);
-    const id = parseInt(searchParams.get('id') || '');
-    if (isNaN(id)) return NextResponse.json({ error: 'ID tidak valid' }, { status: 400 });
+    const q = searchParams.get('q')?.trim() || '';
+    const kategori = searchParams.get('kategori')?.trim() || '';
+    const includeInactive = searchParams.get('semua') === '1';
 
-    const body = await request.json();
-    const { harga } = SchemaUbahHarga.parse(body);
+    const where: Prisma.KategoriSampahWhereInput = {};
+    if (!includeInactive) where.aktif = true;
+    if (q) {
+      where.OR = [
+        { nama: { contains: q, mode: 'insensitive' } },
+        { kode: { contains: q, mode: 'insensitive' } },
+        { kategori: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+    if (kategori) {
+      where.kategori = { equals: kategori, mode: 'insensitive' };
+    }
 
-    const updated = await prisma.kategoriSampah.update({
-      where: { id },
-      data: { harga },
+    const katalog = await prisma.kategoriSampah.findMany({
+      where,
+      orderBy: [{ aktif: 'desc' }, { kategori: 'asc' }, { nama: 'asc' }],
     });
 
-    return NextResponse.json({ success: true, data: updated });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 });
-    }
-    return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
+    return apiOk(katalog);
+  } catch (err) {
+    return handleApiError(err, 'GET /api/katalog');
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const { error } = await requireRole(['ADMIN']);
+  if (error) return error;
+
+  try {
+    const body = await request.json();
+    const validated = SchemaTambahKatalog.parse(body);
+
+    const created = await prisma.kategoriSampah.create({
+      data: {
+        kode: validated.kode,
+        kategori: validated.kategori,
+        nama: validated.nama,
+        hargaBeli: validated.hargaBeli,
+        hargaJualEst: validated.hargaJualEst,
+        satuan: validated.satuan,
+        deskripsi: validated.deskripsi || null,
+        aktif: true,
+      },
+    });
+
+    return apiOk(created, {
+      message: `Jenis sampah "${created.nama}" (${created.kode}) berhasil ditambahkan.`,
+      status: 201,
+    });
+  } catch (err) {
+    return handleApiError(err, 'POST /api/katalog');
   }
 }
