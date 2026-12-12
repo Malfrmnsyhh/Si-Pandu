@@ -26,6 +26,7 @@
 | **Fase 4** | Modul Hilir (Stok Gudang & Penjualan Pengepul/BSI), Dashboard v2 & Ekspor ExcelJS/CSV | Antigravity | Selesai | `100%` |
 | **Fase 5** | Portal Mandiri Nasabah/Warga (`/portal` + `/api/portal/*` anti-IDOR) | Antigravity | Selesai | `100%` |
 | **Fase 6** | Dockerization (`Dockerfile`, `docker-compose.yml`), Automated Tests & Dokumentasi UAS | Antigravity | Selesai | `100%` |
+| **Fase 7** | UX Polish: Landing Page Publik (`/`), Registrasi Warga OTP (`/register`) & Mobile Card View | Antigravity | Selesai | `100%` |
 
 > *Catatan Migrasi DB Live Supabase:* File migrasi zero-loss (`prisma/migrations/20261212080000_sipandu_v2_schema/migration.sql`) & `prisma/seed.ts` sudah siap dan Prisma Client v2 sudah ter-generate. Saat `prisma migrate deploy` dijalankan pada 12 Des 2026, Supabase mengembalikan `FATAL: (ENOTFOUND) tenant/user postgres.kpyknipsxxkckzpevvho not found` (kemungkinan project Free Tier sedang *paused*). Begitu project di-restore di dashboard Supabase (atau diarahkan ke PostgreSQL Docker), jalankan `npm run db:migrate:deploy && npm run db:seed`.
 
@@ -75,6 +76,12 @@
 - [x] Verifikasi penuh: `npm run lint` (0 warning/error), `npm run build` (37 route + middleware sukses), `npm run typecheck` (0 error)
 - [x] Pembaruan `README.md` panduan lokal (`Resend`) & produksi Docker (`SMTP`)
 
+### Fase 7 — UX Polish: Landing Page Publik, Registrasi Warga OTP & Mobile Card View
+- [x] Landing Page publik di `/` (Hero, statistik agregat live, tata cara 4 langkah, katalog harga live yang bisa dicari & difilter kategori, jadwal/lokasi PKK, tombol Masuk/Daftar adaptif)
+- [x] Alur Registrasi Mandiri Warga (`/register` + `/api/auth/register`, `/verify`, `/resend`) wajib OTP Email 6 digit → aktifkan akun & nasabah (`W-XXX`, saldo awal Rp 0) lalu auto-login ke `/portal`
+- [x] Pembaruan `middleware.ts` (akses terbuka `/`, guest auth `/login` & `/register`) & role-based redirect pasca login di `/login`
+- [x] Mobile Card View (`< md`) untuk `/nasabah`, `/setor`, dan `/portal` (riwayat setor & penarikan), tombol cepat Daftar Harga di header portal, serta perbaikan cleanup URL `?baru=1` di `/setor`
+
 ---
 
 ## Log Aktivitas & Commit Lokal (`akmal/dev`)
@@ -88,3 +95,4 @@
 | 2026-12-12 | Antigravity | Fase 4 | Hilir Pengepul/BSI, Rekap Kas PKK, Dashboard v2 & Export ExcelJS/CSV aman | Terintegrasi |
 | 2026-12-12 | Antigravity | Fase 5 | Portal Nasabah `/portal` mobile-first & anti-IDOR APIs | Terintegrasi |
 | 2026-12-12 | Antigravity | Fase 6 | Dockerfile standalone, docker-compose, 13 unit tests, README v2.0 | `lint` 0, `test` 13/13, `build` OK, `tsc` 0 |
+| 2026-12-12 | Antigravity | Fase 7 | Landing Page publik (`/`), Registrasi Warga OTP (`/register`), Mobile Card View (`/nasabah`, `/setor`, `/portal`) & fix `?baru=1` | `lint` 0, `test` 13/13, `build` 41 route OK, `tsc` 0 |
