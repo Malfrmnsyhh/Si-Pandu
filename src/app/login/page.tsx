@@ -4,12 +4,21 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Lock, LogIn, Recycle, User as UserIcon, AlertCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Lock,
+  LogIn,
+  Recycle,
+  User as UserIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -48,9 +57,13 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setErrorMsg('Username atau kata sandi tidak sesuai, atau akun sedang dinonaktifkan.');
+        setErrorMsg(
+          'Username atau kata sandi tidak sesuai, atau akun belum diverifikasi / dinonaktifkan.'
+        );
       } else {
-        router.push('/');
+        const session = await getSession();
+        const dest = session?.user?.role === 'NASABAH' ? '/portal' : '/dashboard';
+        router.push(dest);
         router.refresh();
       }
     } catch {
@@ -69,10 +82,10 @@ export default function LoginPage() {
           </div>
           <div className="space-y-1">
             <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Si Pandu
+              Masuk ke Si Pandu
             </CardTitle>
             <CardDescription className="text-sm text-slate-600">
-              Sistem Informasi Bank Sampah &amp; Tabungan Kas Warga PKK
+              Portal Terpadu Admin PKK, Petugas Timbang, &amp; Warga Nasabah
             </CardDescription>
           </div>
         </CardHeader>
@@ -128,7 +141,7 @@ export default function LoginPage() {
                 </Label>
                 <Link
                   href="/lupa-password"
-                  className="text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                  className="rounded text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Lupa kata sandi?
                 </Link>
@@ -178,9 +191,17 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-center text-xs text-slate-600">
-            Portal terpadu untuk <strong>Ketua PKK (Admin)</strong>,{' '}
-            <strong>Petugas Timbang</strong>, dan <strong>Warga / Nasabah</strong>.
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-slate-600">
+            <Link href="/" className="inline-flex items-center gap-1 hover:text-emerald-700">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Beranda</span>
+            </Link>
+            <span>
+              Warga baru?{' '}
+              <Link href="/register" className="font-bold text-emerald-700 hover:underline">
+                Daftar Akun
+              </Link>
+            </span>
           </div>
         </CardContent>
       </Card>
