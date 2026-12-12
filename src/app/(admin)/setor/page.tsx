@@ -1,200 +1,241 @@
 // src/app/(admin)/setor/page.tsx
-// Halaman Pengumpulan / Setor Sampah
+// Halaman Pencatatan Setor Sampah (1 Nota Multi-Item, Filter WIB, Pagination, Export)
 
+import Link from 'next/link';
+import { Prisma, StatusTransaksi } from '@prisma/client';
+import { FileSpreadsheet, RotateCcw, Scale, Search } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { formatRupiah, formatTanggalPendek } from '@/lib/utils';
-import ModalSetorSampah from '@/components/ModalSetorSampah';
-import StrukActions from '@/components/StrukActions';
-import { TransaksiSampah, Nasabah, KategoriSampah } from '@prisma/client';
+import { getSessionUser } from '@/lib/rbac';
+import { isSameWibDay, parseWibDateRange } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import PaginationBar from '@/components/features/PaginationBar';
+import SetorManager from '@/components/features/SetorManager';
 
-type TransaksiWithRelations = TransaksiSampah & {
-  nasabah: Pick<Nasabah, 'nama' | 'kodeNasabah' | 'rt' | 'rw'> | null;
-  kategori: Pick<KategoriSampah, 'nama' | 'satuan' | 'kategori'> | null;
-};
-
-async function getSetorData(q: string, tanggal: string) {
-  const where: Record<string, unknown> = {};
-
-  if (q) {
-    where.OR = [
-      { kodeTrx: { contains: q, mode: 'insensitive' } },
-      { nasabah: { nama: { contains: q, mode: 'insensitive' } } },
-    ];
-  }
-
-  if (tanggal) {
-    const tgl = new Date(tanggal);
-    const nextDay = new Date(tgl);
-    nextDay.setDate(nextDay.getDate() + 1);
-    where.tanggal = { gte: tgl, lt: nextDay };
-  }
-
-  const [transaksiList, nasabahList, katalogList] = await Promise.all([
-    prisma.transaksiSampah.findMany({
-      where,
-      orderBy: { tanggal: 'desc' },
-      take: 50,
-      include: {
-        nasabah: { select: { nama: true, kodeNasabah: true, rt: true, rw: true } },
-        kategori: { select: { nama: true, satuan: true, kategori: true } },
-      },
-    }) as Promise<TransaksiWithRelations[]>,
-    prisma.nasabah.findMany({ orderBy: { nama: 'asc' }, select: { id: true, nama: true, kodeNasabah: true } }),
-    prisma.kategoriSampah.findMany({ where: { aktif: true }, orderBy: [{ kategori: 'asc' }, { nama: 'asc' }] }),
-  ]);
-
-  return { transaksiList, nasabahList, katalogList };
-}
+export const dynamic = 'force-dynamic';
 
 export default async function SetorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tanggal?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    from?: string;
+    to?: string;
+    status?: string;
+    page?: string;
+    baru?: string;
+    nasabahId?: string;
+  }>;
 }) {
+  const user = await getSessionUser();
   const params = await searchParams;
-  const q = params.q ?? '';
-  const tanggal = params.tanggal ?? '';
-  const { transaksiList, nasabahList, katalogList } = await getSetorData(q, tanggal);
+  const q = params.q?.trim() ?? '';
+  const from = params.from ?? '';
+  const to = params.to ?? '';
+  const status = params.status ?? '';
+  const rawPage = Number.parseInt(params.page ?? '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const limit = 15;
+
+  const where: Prisma.SetoranWhereInput = {};
+  if (q) {
+    where.OR = [
+      { kodeNota: { contains: q, mode: 'insensitive' } },
+      { nasabah: { nama: { contains: q, mode: 'insensitive' } } },
+      { nasabah: { kodeNasabah: { contains: q, mode: 'insensitive' } } },
+    ];
+  }
+  const range = parseWibDateRange(from, to);
+  if (range) where.tanggal = range;
+  if (status === 'AKTIF' || status === 'DIBATALKAN') {
+    where.status = status as StatusTransaksi;
+  }
+
+  const [setoranList, total, nasabahOptions, katalogOptions] = await Promise.all([
+    prisma.setoran.findMany({
+      where,
+      orderBy: { tanggal: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        nasabah: { select: { id: true, nama: true, kodeNasabah: true, rt: true, rw: true } },
+        petugas: { select: { id: true, nama: true } },
+        dibatalkanOleh: { select: { nama: true } },
+        items: {
+          include: { kategori: { select: { nama: true } } },
+        },
+      },
+    }),
+    prisma.setoran.count({ where }),
+    prisma.nasabah.findMany({
+      where: { aktif: true },
+      orderBy: { nama: 'asc' },
+      select: { id: true, kodeNasabah: true, nama: true },
+    }),
+    prisma.kategoriSampah.findMany({
+      where: { aktif: true },
+      orderBy: [{ kategori: 'asc' }, { nama: 'asc' }],
+      select: { id: true, kode: true, kategori: true, nama: true, hargaBeli: true, satuan: true },
+    }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const exportQuery = new URLSearchParams({
+    tipe: 'setor',
+    format: 'xlsx',
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(q ? { q } : {}),
+  }).toString();
+
+  const initialNasabahId = params.nasabahId ? Number.parseInt(params.nasabahId, 10) || null : null;
 
   return (
-    <>
-      {/* Header */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="fw-bold text-dark mb-1">
-            <i className="bi bi-trash3-fill text-success me-2"></i>Pencatatan Setor Sampah
-          </h4>
-          <p className="text-muted mb-0">
-            Input penimbangan sampah warga, kalkulasi nominal otomatis, dan kelola riwayat setoran.
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
+            <Scale className="h-6 w-6 text-emerald-700" />
+            Pencatatan Setor Sampah
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Input penimbangan multi-item dalam 1 nota/struk, pisah satuan Kg &amp; Buah, serta pembatalan aman.
           </p>
         </div>
-        <div className="d-flex gap-2">
-          <a href="/api/setor/export" className="btn btn-outline-secondary">
-            <i className="bi bi-file-earmark-excel me-1"></i>Ekspor CSV
+        <Button asChild variant="outline">
+          <a href={`/api/laporan/export?${exportQuery}`}>
+            <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+            <span>Ekspor Excel (.xlsx)</span>
           </a>
-          <button className="btn btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#modalSetorSampah">
-            <i className="bi bi-plus-circle me-1"></i>Input Setor Sampah
-          </button>
-        </div>
+        </Button>
       </div>
 
       {/* Filter */}
-      <div className="content-card mb-4">
-        <form method="GET">
-          <div className="row g-3">
-            <div className="col-md-5">
-              <label className="form-label small fw-semibold text-muted">Pencarian Cepat</label>
-              <div className="input-group">
-                <span className="input-group-text bg-white"><i className="bi bi-search"></i></span>
-                <input type="text" name="q" defaultValue={q} className="form-control" placeholder="Cari nama warga / ID transaksi..." />
+      <Card>
+        <CardContent className="pt-5">
+          <search>
+            <form method="GET" action="/setor" className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-4">
+                <label htmlFor="q-setor" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Cari Nota / Warga
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="q-setor"
+                    name="q"
+                    type="search"
+                    defaultValue={q}
+                    placeholder="Kode nota atau nama warga..."
+                    className="pl-9"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="col-md-3">
-              <label className="form-label small fw-semibold text-muted">Filter Tanggal</label>
-              <input type="date" name="tanggal" defaultValue={tanggal} className="form-control" />
-            </div>
-            <div className="col-md-2 d-flex align-items-end gap-2">
-              <button type="submit" className="btn btn-success w-100">
-                <i className="bi bi-filter me-1"></i>Filter
-              </button>
-              <a href="/setor" className="btn btn-light border">
-                <i className="bi bi-arrow-counterclockwise"></i>
-              </a>
-            </div>
-          </div>
-        </form>
-      </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="f-from" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Dari Tanggal
+                </label>
+                <Input id="f-from" name="from" type="date" defaultValue={from} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="f-to" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Sampai
+                </label>
+                <Input id="f-to" name="to" type="date" defaultValue={to} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="f-status" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Status
+                </label>
+                <select
+                  id="f-status"
+                  name="status"
+                  defaultValue={status}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">Semua Status</option>
+                  <option value="AKTIF">Aktif</option>
+                  <option value="DIBATALKAN">Dibatalkan</option>
+                </select>
+              </div>
+              <div className="flex items-end gap-2 sm:col-span-2">
+                <Button type="submit" className="flex-1">
+                  Filter
+                </Button>
+                <Button asChild type="button" variant="outline" size="icon" title="Reset">
+                  <Link href="/setor">
+                    <RotateCcw className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </form>
+          </search>
+        </CardContent>
+      </Card>
 
-      {/* Tabel Riwayat */}
-      <div className="content-card">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-bold text-dark mb-0">Riwayat Seluruh Setoran Sampah</h6>
-          <span className="badge bg-light text-dark border">Total: {transaksiList.length} Data</span>
-        </div>
-        <div className="table-responsive">
-          <table className="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th style={{ width: 50 }}>No</th>
-                <th>ID / Tanggal</th>
-                <th>Nama Warga</th>
-                <th>Jenis Sampah</th>
-                <th>Berat</th>
-                <th>Total Nilai (Rp)</th>
-                <th style={{ width: 100 }}>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transaksiList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    <i className="bi bi-inbox fs-2 text-muted d-block mb-1"></i>
-                    Belum ada riwayat setoran sampah.
-                  </td>
-                </tr>
-              ) : (
-                transaksiList.map((t, idx) => (
-                  <tr key={t.id}>
-                    <td>{idx + 1}</td>
-                    <td>
-                      <div className="fw-bold">{t.kodeTrx}</div>
-                      <small className="text-muted">
-                        <i className="bi bi-calendar3 me-1"></i>
-                        {formatTanggalPendek(t.tanggal)}
-                      </small>
-                    </td>
-                    <td>
-                      <div className="fw-semibold text-dark">{t.nasabah?.nama ?? '-'}</div>
-                      <small className="text-muted">
-                        {t.nasabah?.kodeNasabah} | RT {t.nasabah?.rt}/{t.nasabah?.rw}
-                      </small>
-                    </td>
-                    <td>
-                      <span className="badge bg-light text-dark border">
-                        <i className="bi bi-recycle me-1 text-success"></i>
-                        {t.kategori?.nama ?? '-'}
-                      </span>
-                      <div className="small text-muted mt-1">
-                        @ {formatRupiah(t.hargaSatuan)}/{t.kategori?.satuan ?? 'kg'}
-                      </div>
-                    </td>
-                    <td>
-                      <strong className="fs-6 text-success">
-                        {t.berat} {t.kategori?.satuan ?? 'kg'}
-                      </strong>
-                    </td>
-                    <td>
-                      <div className="fw-bold text-dark">{formatRupiah(t.totalRupiah)}</div>
-                      <span className={`badge ${t.metode === 'tabungan' ? 'bg-success' : 'bg-primary'} bg-opacity-10 text-${t.metode === 'tabungan' ? 'success' : 'primary'}`}>
-                        {t.metode === 'tabungan' ? 'Tabungan' : 'Tunai'}
-                      </span>
-                    </td>
-                    <td>
-                      <StrukActions
-                        transaksiId={t.id}
-                        kodeTrx={t.kodeTrx}
-                        tanggal={formatTanggalPendek(t.tanggal)}
-                        namaNasabah={t.nasabah?.nama ?? '-'}
-                        jenisSampah={t.kategori?.nama ?? '-'}
-                        berat={`${t.berat} ${t.kategori?.satuan ?? 'kg'}`}
-                        hargaSatuan={formatRupiah(t.hargaSatuan)}
-                        totalRupiah={formatRupiah(t.totalRupiah)}
-                        metode={t.metode === 'tabungan' ? 'Masuk ke Tabungan Warga' : 'Dibayar Tunai Langsung'}
-                      />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Modal Setor (Client Component) */}
-      <ModalSetorSampah
-        nasabahList={nasabahList}
-        katalogList={katalogList}
-      />
-    </>
+      {/* Tabel & Manager */}
+      <Card>
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle>Riwayat Nota Setoran</CardTitle>
+          <Badge variant="outline">Total: {total} Nota</Badge>
+        </CardHeader>
+        <CardContent>
+          <SetorManager
+            role={user?.role ?? 'PETUGAS'}
+            offset={(page - 1) * limit}
+            initialOpen={params.baru === '1'}
+            initialNasabahId={initialNasabahId}
+            nasabahOptions={nasabahOptions}
+            katalogOptions={katalogOptions}
+            setoranList={setoranList.map((s) => ({
+              id: s.id,
+              kodeNota: s.kodeNota,
+              tanggal: s.tanggal.toISOString(),
+              nasabahId: s.nasabahId,
+              namaNasabah: s.nasabah.nama,
+              kodeNasabah: s.nasabah.kodeNasabah,
+              rt: s.nasabah.rt,
+              rw: s.nasabah.rw,
+              petugasId: s.petugasId,
+              petugasNama: s.petugas.nama,
+              metode: s.metode,
+              totalKg: s.totalKg,
+              totalUnit: s.totalUnit,
+              totalRupiah: s.totalRupiah,
+              status: s.status,
+              alasanBatal: s.alasanBatal,
+              dibatalkanOlehNama: s.dibatalkanOleh?.nama ?? null,
+              canVoid:
+                user?.role === 'ADMIN' ||
+                (user?.role === 'PETUGAS' &&
+                  s.petugasId === user.id &&
+                  isSameWibDay(s.tanggal)),
+              items: s.items.map((it) => ({
+                id: it.id,
+                namaKategori: it.kategori.nama,
+                jumlah: it.jumlah,
+                satuan: it.satuan,
+                hargaSatuan: it.hargaSatuan,
+                subtotalRupiah: it.subtotalRupiah,
+              })),
+            }))}
+          />
+          <PaginationBar
+            basePath="/setor"
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            queryParams={{
+              q: q || undefined,
+              from: from || undefined,
+              to: to || undefined,
+              status: status || undefined,
+            }}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

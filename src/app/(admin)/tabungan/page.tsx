@@ -1,136 +1,214 @@
 // src/app/(admin)/tabungan/page.tsx
-// Halaman Buku Tabungan Warga & Pembukuan Kas
+// Halaman Buku Tabungan Warga & Riwayat Penarikan (Kas Keluar)
 
+import Link from 'next/link';
+import { Banknote, FileSpreadsheet, PiggyBank, RotateCcw, Search, Wallet } from 'lucide-react';
+import { Prisma, StatusTransaksi } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { formatRupiah, formatTanggalPendek } from '@/lib/utils';
-import { Penarikan, Nasabah } from '@prisma/client';
+import { getSessionUser } from '@/lib/rbac';
+import { formatRupiah } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import PaginationBar from '@/components/features/PaginationBar';
+import TabunganManager from '@/components/features/TabunganManager';
 
-type PenarikanWithNasabah = Penarikan & {
-  nasabah: Pick<Nasabah, 'nama' | 'kodeNasabah'> | null;
-};
+export const dynamic = 'force-dynamic';
 
-async function getTabunganData() {
-  const [penarikanList, sumSaldo, sumPenarikan, totalNasabah] = await Promise.all([
-    prisma.penarikan.findMany({
-      orderBy: { tanggal: 'desc' },
-      take: 50,
-      include: { nasabah: { select: { nama: true, kodeNasabah: true } } },
-    }) as Promise<PenarikanWithNasabah[]>,
-    prisma.nasabah.aggregate({ _sum: { saldo: true } }),
-    prisma.penarikan.aggregate({ _sum: { nominal: true } }),
-    prisma.nasabah.count(),
-  ]);
+export default async function TabunganPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+}) {
+  const user = await getSessionUser();
+  const params = await searchParams;
+  const q = params.q?.trim() ?? '';
+  const status = params.status ?? '';
+  const rawPage = Number.parseInt(params.page ?? '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const limit = 15;
 
-  return {
-    penarikanList,
-    totalSaldoWarga: sumSaldo._sum.saldo ?? 0,
-    totalPenarikan: sumPenarikan._sum.nominal ?? 0,
-    totalNasabah,
-  };
-}
+  const where: Prisma.PenarikanWhereInput = {};
+  if (q) {
+    where.OR = [
+      { kodePenarikan: { contains: q, mode: 'insensitive' } },
+      { nasabah: { nama: { contains: q, mode: 'insensitive' } } },
+      { nasabah: { kodeNasabah: { contains: q, mode: 'insensitive' } } },
+    ];
+  }
+  if (status === 'AKTIF' || status === 'DIBATALKAN') {
+    where.status = status as StatusTransaksi;
+  }
 
-export default async function TabunganPage() {
-  const data = await getTabunganData();
+  const [penarikanList, total, sumSaldo, sumPenarikan, totalWarga, nasabahOptions] =
+    await Promise.all([
+      prisma.penarikan.findMany({
+        where,
+        orderBy: { tanggal: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          nasabah: { select: { nama: true, kodeNasabah: true } },
+          petugas: { select: { nama: true } },
+        },
+      }),
+      prisma.penarikan.count({ where }),
+      prisma.nasabah.aggregate({ _sum: { saldo: true }, where: { aktif: true } }),
+      prisma.penarikan.aggregate({ _sum: { nominal: true }, where: { status: 'AKTIF' } }),
+      prisma.nasabah.count({ where: { aktif: true } }),
+      prisma.nasabah.findMany({
+        where: { aktif: true },
+        orderBy: { nama: 'asc' },
+        select: { id: true, kodeNasabah: true, nama: true, saldo: true },
+      }),
+    ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <>
-      {/* Header */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="fw-bold text-dark mb-1">
-            <i className="bi bi-wallet2 text-success me-2"></i>Buku Tabungan Warga &amp; Kas PKK
-          </h4>
-          <p className="text-muted mb-0">
-            Rekapitulasi tabungan warga, pencatatan kas keluar, dan riwayat penarikan saldo.
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
+            <Wallet className="h-6 w-6 text-emerald-700" />
+            Buku Tabungan Warga &amp; Pencairan
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Rekap kewajiban saldo tabungan warga dan pencatatan pencairan tunai fisik.
           </p>
         </div>
+        {user?.role === 'ADMIN' && (
+          <Button asChild variant="outline">
+            <a href="/api/laporan/export?tipe=penarikan&format=xlsx">
+              <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
+              <span>Ekspor Excel</span>
+            </a>
+          </Button>
+        )}
       </div>
 
-      {/* Ringkasan Kas */}
-      <div className="row g-3 mb-4">
-        <div className="col-md-6">
-          <div className="card stat-card p-3 h-100" style={{ borderLeft: '4px solid #198754' }}>
-            <div className="d-flex align-items-center justify-content-between">
-              <div>
-                <div className="text-muted small fw-semibold text-uppercase">Total Saldo Warga Tersimpan</div>
-                <h3 className="fw-bold mb-0 text-success mt-1">{formatRupiah(data.totalSaldoWarga)}</h3>
-                <small className="text-muted">Dari {data.totalNasabah} warga terdaftar</small>
+      {/* Ringkasan */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="border-l-4 border-l-emerald-600">
+          <CardContent className="flex items-center justify-between pt-5">
+            <div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">
+                Total Saldo Warga Tersimpan
               </div>
-              <div className="stat-icon-badge stat-icon-green">
-                <i className="bi bi-piggy-bank"></i>
+              <div className="mt-1 text-2xl font-extrabold text-emerald-700">
+                {formatRupiah(sumSaldo._sum.saldo ?? 0)}
               </div>
+              <div className="text-xs text-muted-foreground">Dari {totalWarga} warga aktif</div>
             </div>
-          </div>
-        </div>
-        <div className="col-md-6">
-          <div className="card stat-card p-3 h-100" style={{ borderLeft: '4px solid #dc3545' }}>
-            <div className="d-flex align-items-center justify-content-between">
-              <div>
-                <div className="text-muted small fw-semibold text-uppercase">Total Saldo Dicairkan (Kas Keluar)</div>
-                <h3 className="fw-bold mb-0 text-danger mt-1">{formatRupiah(data.totalPenarikan)}</h3>
-                <small className="text-muted">{data.penarikanList.length} transaksi penarikan</small>
-              </div>
-              <div className="stat-icon-badge stat-icon-orange">
-                <i className="bi bi-cash-stack"></i>
-              </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <PiggyBank className="h-6 w-6" />
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-rose-600">
+          <CardContent className="flex items-center justify-between pt-5">
+            <div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">
+                Total Saldo Dicairkan (Aktif)
+              </div>
+              <div className="mt-1 text-2xl font-extrabold text-rose-700">
+                {formatRupiah(sumPenarikan._sum.nominal ?? 0)}
+              </div>
+              <div className="text-xs text-muted-foreground">Total {total} catatan penarikan</div>
+            </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+              <Banknote className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Tabel Riwayat Penarikan */}
-      <div className="content-card">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-bold text-dark mb-0">Riwayat Penarikan Saldo (Kas Keluar)</h6>
-          <span className="badge bg-light text-dark border">Total: {data.penarikanList.length} Transaksi</span>
-        </div>
-        <div className="table-responsive">
-          <table className="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th style={{ width: 50 }}>No</th>
-                <th>Kode / Tanggal</th>
-                <th>Nama Warga</th>
-                <th>Nominal Dicairkan</th>
-                <th>Catatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.penarikanList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center text-muted py-4">
-                    <i className="bi bi-inbox fs-2 text-muted d-block mb-1"></i>
-                    Belum ada riwayat penarikan saldo warga.
-                  </td>
-                </tr>
-              ) : (
-                data.penarikanList.map((p, idx) => (
-                  <tr key={p.id}>
-                    <td>{idx + 1}</td>
-                    <td>
-                      <div className="fw-bold">{p.kodePenarikan}</div>
-                      <small className="text-muted">
-                        <i className="bi bi-calendar3 me-1"></i>
-                        {formatTanggalPendek(p.tanggal)}
-                      </small>
-                    </td>
-                    <td>
-                      <div className="fw-semibold text-dark">{p.nasabah?.nama ?? '-'}</div>
-                      <small className="text-muted">{p.nasabah?.kodeNasabah}</small>
-                    </td>
-                    <td>
-                      <strong className="text-danger fs-6">- {formatRupiah(p.nominal)}</strong>
-                    </td>
-                    <td>
-                      <span className="text-muted small">{p.catatan || 'Penarikan saldo tunai'}</span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
+      {/* Filter */}
+      <Card>
+        <CardContent className="pt-5">
+          <search>
+            <form method="GET" action="/tabungan" className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-6">
+                <label htmlFor="q-wdr" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Cari Kode / Nama Warga
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="q-wdr"
+                    name="q"
+                    type="search"
+                    defaultValue={q}
+                    placeholder="WDR-... atau nama warga..."
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-3">
+                <label htmlFor="st-wdr" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Status
+                </label>
+                <select
+                  id="st-wdr"
+                  name="status"
+                  defaultValue={status}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">Semua Status</option>
+                  <option value="AKTIF">Aktif</option>
+                  <option value="DIBATALKAN">Dibatalkan</option>
+                </select>
+              </div>
+              <div className="flex items-end gap-2 sm:col-span-3">
+                <Button type="submit" className="flex-1">
+                  Cari
+                </Button>
+                <Button asChild type="button" variant="outline" size="icon">
+                  <Link href="/tabungan">
+                    <RotateCcw className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </form>
+          </search>
+        </CardContent>
+      </Card>
+
+      {/* Tabel */}
+      <Card>
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle>Riwayat Pencairan Saldo (Kas Keluar)</CardTitle>
+          <Badge variant="outline">Total: {total} Transaksi</Badge>
+        </CardHeader>
+        <CardContent>
+          <TabunganManager
+            role={user?.role ?? 'PETUGAS'}
+            offset={(page - 1) * limit}
+            nasabahOptions={nasabahOptions}
+            penarikanList={penarikanList.map((p) => ({
+              id: p.id,
+              kodePenarikan: p.kodePenarikan,
+              tanggal: p.tanggal.toISOString(),
+              namaNasabah: p.nasabah.nama,
+              kodeNasabah: p.nasabah.kodeNasabah,
+              petugasNama: p.petugas.nama,
+              nominal: p.nominal,
+              catatan: p.catatan,
+              status: p.status,
+              alasanBatal: p.alasanBatal,
+            }))}
+          />
+          <PaginationBar
+            basePath="/tabungan"
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            queryParams={{ q: q || undefined, status: status || undefined }}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }
