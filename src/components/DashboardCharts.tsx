@@ -1,9 +1,12 @@
 'use client';
 // src/components/DashboardCharts.tsx
-// Chart.js Charts untuk Dashboard (Client Component)
+// Chart.js Charts untuk Dashboard v2 (Tailwind + shadcn Card, Strict Mode safe)
 
 import { useEffect, useRef } from 'react';
 import type { Chart as ChartInstance } from 'chart.js';
+import { BarChart3, PieChart } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export interface TrenHarianItem {
   tanggal: string;
@@ -46,7 +49,6 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
       if (cancelled) return;
       Chart.register(...registerables);
 
-      // Tren Chart (7 Hari Terakhir)
       if (trenRef.current && tren7Hari.length > 0) {
         Chart.getChart(trenRef.current)?.destroy();
         trenChart = new Chart(trenRef.current, {
@@ -57,10 +59,10 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
               {
                 label: 'Berat Sampah (Kg)',
                 data: tren7Hari.map((t) => Number(t.totalBerat)),
-                backgroundColor: 'rgba(25, 135, 84, 0.7)',
-                borderColor: '#198754',
-                borderWidth: 2,
-                borderRadius: 6,
+                backgroundColor: 'rgba(5, 150, 105, 0.78)',
+                borderColor: '#059669',
+                borderWidth: 1.5,
+                borderRadius: 8,
               },
             ],
           },
@@ -78,7 +80,6 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
         });
       }
 
-      // Distribusi Donut Chart
       if (distribusiRef.current && distribusiKategori.length > 0) {
         Chart.getChart(distribusiRef.current)?.destroy();
         distribusiChart = new Chart(distribusiRef.current, {
@@ -88,9 +89,9 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
             datasets: [
               {
                 data: distribusiKategori.map((d) => Number(d.totalBerat)),
-                backgroundColor: ['#198754', '#0d6efd', '#ffc107', '#dc3545', '#20c997', '#6f42c1'],
+                backgroundColor: ['#059669', '#0284c7', '#f59e0b', '#e11d48', '#14b8a6', '#7c3aed'],
                 borderWidth: 2,
-                borderColor: '#fff',
+                borderColor: '#ffffff',
               },
             ],
           },
@@ -113,46 +114,49 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
   }, [tren7Hari, distribusiKategori]);
 
   return (
-    <div className="row g-4 mb-4">
-      <div className="col-lg-7">
-        <div className="content-card h-100">
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <h6 className="fw-bold text-dark mb-0">
-              <i className="bi bi-graph-up text-success me-2"></i>Tren Pengumpulan Sampah (7 Hari Terakhir)
-            </h6>
-            <span className="badge bg-light text-muted border">Kilogram (Kg)</span>
-          </div>
-          <div style={{ height: 260, position: 'relative' }}>
+    <div className="grid gap-6 lg:grid-cols-12">
+      <Card className="lg:col-span-7">
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-emerald-700" />
+            Tren Pengumpulan Sampah (7 Hari Terakhir)
+          </CardTitle>
+          <Badge variant="outline">Kilogram (Kg)</Badge>
+        </CardHeader>
+        <CardContent>
+          <div className="relative h-64">
             {tren7Hari.length === 0 ? (
-              <div className="h-100 d-flex flex-column align-items-center justify-content-center text-muted small">
-                <i className="bi bi-bar-chart fs-2 mb-2 opacity-50"></i>
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                <BarChart3 className="h-9 w-9 opacity-30" />
                 <span>Belum ada data setoran dalam 7 hari terakhir.</span>
               </div>
             ) : (
-              <canvas ref={trenRef}></canvas>
+              <canvas ref={trenRef} />
             )}
           </div>
-        </div>
-      </div>
-      <div className="col-lg-5">
-        <div className="content-card h-100">
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <h6 className="fw-bold text-dark mb-0">
-              <i className="bi bi-pie-chart text-primary me-2"></i>Komposisi Jenis Sampah
-            </h6>
-          </div>
-          <div style={{ height: 260, position: 'relative' }}>
+        </CardContent>
+      </Card>
+
+      <Card className="lg:col-span-5">
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+          <CardTitle className="flex items-center gap-2">
+            <PieChart className="h-5 w-5 text-sky-700" />
+            Komposisi Kategori Sampah (Kg)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative h-64">
             {distribusiKategori.length === 0 ? (
-              <div className="h-100 d-flex flex-column align-items-center justify-content-center text-muted small">
-                <i className="bi bi-pie-chart fs-2 mb-2 opacity-50"></i>
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                <PieChart className="h-9 w-9 opacity-30" />
                 <span>Belum ada komposisi sampah tercatat.</span>
               </div>
             ) : (
-              <canvas ref={distribusiRef}></canvas>
+              <canvas ref={distribusiRef} />
             )}
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
