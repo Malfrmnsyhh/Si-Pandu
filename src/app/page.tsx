@@ -1,14 +1,16 @@
 // src/app/page.tsx
-// Halaman root "/" — redirect otomatis ke /dashboard atau /login
+// Halaman root "/" — redirect otomatis sesuai role sesi
 
 import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
+import { getSessionUser } from '@/lib/rbac';
 
 export default async function RootPage() {
-  const session = await auth();
-  if (session) {
-    redirect('/dashboard');
-  } else {
+  const user = await getSessionUser();
+  if (!user) {
     redirect('/login');
   }
+  if (user.role === 'NASABAH') {
+    redirect('/portal');
+  }
+  redirect('/dashboard');
 }
