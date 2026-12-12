@@ -1,88 +1,96 @@
 // src/app/api/dashboard/route.ts
-// GET /api/dashboard - Ambil semua metrik ringkasan untuk halaman Dashboard
+// GET /api/dashboard - Ringkasan KPI & grafik untuk Dashboard v2 (hanya transaksi AKTIF)
 
-import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { apiOk, handleApiError } from '@/lib/api-response';
+import { requireRole } from '@/lib/rbac';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { error } = await requireRole(['ADMIN', 'PETUGAS']);
+  if (error) return error;
 
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  try {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  // Hitung semua metrik sekaligus (paralel)
-  const [
-    totalNasabah,
-    totalSampahResult,
-    totalSaldoResult,
-    totalNilaiResult,
-    transaksiMingguan,
-    transaksiTerbaru,
-    distribusiKategori,
-  ] = await Promise.all([
-    // Jumlah nasabah terdaftar
-    prisma.nasabah.count(),
-
-    // Total akumulasi sampah (kg)
-    prisma.nasabah.aggregate({ _sum: { totalSampah: true } }),
-
-    // Total saldo tabungan warga
-    prisma.nasabah.aggregate({ _sum: { saldo: true } }),
-
-    // Total nilai sampah bulan ini
-    prisma.transaksiSampah.aggregate({
-      _sum: { totalRupiah: true },
-      where: { tanggal: { gte: startOfMonth } },
-    }),
-
-    // Transaksi 7 hari terakhir (untuk grafik tren)
-    prisma.$queryRaw<{ tanggal: string; totalBerat: number; totalNilai: number }[]>`
-      SELECT 
-        TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal,
-        CAST(COALESCE(SUM(berat), 0) AS DOUBLE PRECISION) AS "totalBerat",
-        CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
-      FROM transaksi_sampahs
-      WHERE tanggal >= NOW() - INTERVAL '7 days'
-      GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
-      ORDER BY tanggal ASC
-    `,
-
-    // 5 Transaksi terbaru
-    prisma.transaksiSampah.findMany({
-      take: 5,
-      orderBy: { tanggal: 'desc' },
-      include: {
-        nasabah: { select: { nama: true, kodeNasabah: true } },
-        kategori: { select: { nama: true, satuan: true } },
-      },
-    }),
-
-    // Distribusi kategori sampah (untuk pie chart)
-    prisma.$queryRaw<{ kategori: string; totalBerat: number }[]>`
-      SELECT 
-        ks.kategori,
-        CAST(COALESCE(SUM(ts.berat), 0) AS DOUBLE PRECISION) AS "totalBerat"
-      FROM transaksi_sampahs ts
-      JOIN kategori_sampahs ks ON ts.kategori_id = ks.id
-      GROUP BY ks.kategori
-      ORDER BY "totalBerat" DESC
-      LIMIT 6
-    `,
-  ]);
-
-  return NextResponse.json({
-    metrik: {
+    const [
       totalNasabah,
-      totalSampahKg: totalSampahResult._sum.totalSampah ?? 0,
-      totalSaldoWarga: totalSaldoResult._sum.saldo ?? 0,
-      totalNilaiSampahBulanIni: totalNilaiResult._sum.totalRupiah ?? 0,
-    },
-    tren7Hari: transaksiMingguan,
-    transaksiTerbaru,
-    distribusiKategori,
-  });
+      aggNasabah,
+      nilaiSetorBulanIni,
+      kasMasukBulanIni,
+      tren7Hari,
+      distribusiKategori,
+      notaTerbaru,
+    ] = await Promise.all([
+      prisma.nasabah.count({ where: { aktif: true } }),
+      prisma.nasabah.aggregate({
+        _sum: { totalSampahKg: true, totalSampahUnit: true, saldo: true },
+        where: { aktif: true },
+      }),
+      prisma.setoran.aggregate({
+        _sum: { totalRupiah: true },
+        where: { status: 'AKTIF', tanggal: { gte: startOfMonth } },
+      }),
+      prisma.penjualanPengepul.aggregate({
+        _sum: { totalPendapatan: true },
+        where: { tanggal: { gte: startOfMonth } },
+      }),
+      prisma.$queryRaw<{ tanggal: string; totalKg: number; totalNilai: number }[]>`
+        SELECT
+          TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal,
+          CAST(COALESCE(SUM(total_kg), 0) AS DOUBLE PRECISION) AS "totalKg",
+          CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
+        FROM setorans
+        WHERE status = 'AKTIF' AND tanggal >= NOW() - INTERVAL '7 days'
+        GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
+        ORDER BY tanggal ASC
+      `,
+      prisma.$queryRaw<{ kategori: string; totalKg: number }[]>`
+        SELECT
+          ks.kategori,
+          CAST(COALESCE(SUM(si.jumlah), 0) AS DOUBLE PRECISION) AS "totalKg"
+        FROM setoran_items si
+        JOIN setorans s ON si.setoran_id = s.id
+        JOIN kategori_sampahs ks ON si.kategori_id = ks.id
+        WHERE s.status = 'AKTIF' AND LOWER(si.satuan) = 'kg'
+        GROUP BY ks.kategori
+        ORDER BY "totalKg" DESC
+        LIMIT 6
+      `,
+      prisma.setoran.findMany({
+        take: 5,
+        where: { status: 'AKTIF' },
+        orderBy: { tanggal: 'desc' },
+        include: {
+          nasabah: { select: { nama: true, kodeNasabah: true } },
+          items: { include: { kategori: { select: { nama: true } } } },
+        },
+      }),
+    ]);
+
+    return apiOk({
+      metrik: {
+        totalNasabah,
+        totalSampahKg: aggNasabah._sum.totalSampahKg ?? 0,
+        totalSampahUnit: aggNasabah._sum.totalSampahUnit ?? 0,
+        totalSaldoWarga: aggNasabah._sum.saldo ?? 0,
+        nilaiSetoranBulanIni: nilaiSetorBulanIni._sum.totalRupiah ?? 0,
+        kasMasukBulanIni: kasMasukBulanIni._sum.totalPendapatan ?? 0,
+      },
+      tren7Hari: tren7Hari.map((t) => ({
+        tanggal: t.tanggal,
+        totalBerat: Number(t.totalKg),
+        totalNilai: Number(t.totalNilai),
+      })),
+      distribusiKategori: distribusiKategori.map((d) => ({
+        kategori: d.kategori,
+        totalBerat: Number(d.totalKg),
+      })),
+      notaTerbaru,
+    });
+  } catch (err) {
+    return handleApiError(err, 'GET /api/dashboard');
+  }
 }
