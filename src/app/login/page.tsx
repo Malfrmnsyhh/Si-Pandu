@@ -1,18 +1,23 @@
 'use client';
 // src/app/login/page.tsx
-// Halaman Login Admin Si Pandu
+// Halaman Login 1 Pintu (Admin, Petugas, Nasabah) — Tailwind + shadcn/ui
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Eye, EyeOff, Lock, LogIn, Recycle, User as UserIcon, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const LoginSchema = z.object({
-  username: z.string().min(1, 'Username tidak boleh kosong'),
-  password: z.string().min(1, 'Password tidak boleh kosong'),
-  remember: z.boolean().optional(),
+  username: z.string().trim().min(1, 'Username atau email tidak boleh kosong'),
+  password: z.string().min(1, 'Kata sandi tidak boleh kosong'),
 });
 
 type LoginForm = z.infer<typeof LoginSchema>;
@@ -21,10 +26,15 @@ export default function LoginPage() {
   const router = useRouter();
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginForm>({
     resolver: zodResolver(LoginSchema),
-    defaultValues: { remember: true },
+    mode: 'onBlur',
   });
 
   const onSubmit = async (data: LoginForm) => {
@@ -38,119 +48,142 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setErrorMsg('Username atau password salah! Silakan coba lagi.');
+        setErrorMsg('Username atau kata sandi tidak sesuai, atau akun sedang dinonaktifkan.');
       } else {
-        router.push('/dashboard');
+        router.push('/');
         router.refresh();
       }
     } catch {
-      setErrorMsg('Terjadi kesalahan. Silakan coba lagi.');
+      setErrorMsg('Terjadi kesalahan jaringan. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-body d-flex align-items-center justify-content-center min-vh-100">
-      <div className="login-card">
-        {/* Header */}
-        <div className="login-header text-center p-4 pb-3">
-          <div className="login-logo mx-auto mb-3">
-            <i className="bi bi-recycle fs-1 text-success"></i>
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 p-4">
+      <Card className="w-full max-w-md border-0 shadow-2xl">
+        <CardHeader className="space-y-3 pb-4 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+            <Recycle className="h-9 w-9" aria-hidden="true" />
           </div>
-          <h4 className="fw-bold text-dark mb-1">Si Pandu</h4>
-          <p className="text-muted small mb-0">Portal Khusus Login Admin &amp; Pengurus Si Pandu</p>
-        </div>
+          <div className="space-y-1">
+            <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">
+              Si Pandu
+            </CardTitle>
+            <CardDescription className="text-sm text-slate-600">
+              Sistem Informasi Bank Sampah &amp; Tabungan Kas Warga PKK
+            </CardDescription>
+          </div>
+        </CardHeader>
 
-        {/* Form */}
-        <div className="p-4 pt-2">
+        <CardContent className="space-y-5">
           {errorMsg && (
-            <div className="alert alert-danger py-2 px-3 small d-flex align-items-center gap-2 mb-3 rounded-3">
-              <i className="bi bi-exclamation-triangle-fill"></i>
+            <div
+              role="alert"
+              aria-live="polite"
+              className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="mb-3">
-              <label className="form-label fw-bold small text-muted">Username Admin</label>
-              <div className="input-group">
-                <span className="input-group-text bg-light">
-                  <i className="bi bi-person text-success"></i>
-                </span>
-                <input
-                  {...register('username')}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <Label htmlFor="username">
+                Username atau Email <span className="text-rose-600" aria-hidden="true">*</span>
+              </Label>
+              <div className="relative">
+                <UserIcon
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="username"
                   type="text"
-                  className={`form-control ${errors.username ? 'is-invalid' : ''}`}
-                  placeholder="Masukkan username"
-                  autoFocus
+                  autoComplete="username"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  placeholder="Contoh: admin, petugas1, atau w-001"
+                  className="h-11 pl-10 text-base sm:text-sm"
+                  aria-invalid={errors.username ? 'true' : undefined}
+                  aria-describedby={errors.username ? 'username-error' : undefined}
+                  {...register('username')}
                 />
-                {errors.username && (
-                  <div className="invalid-feedback">{errors.username.message}</div>
-                )}
               </div>
+              {errors.username && (
+                <p id="username-error" className="text-xs font-medium text-rose-600">
+                  {errors.username.message}
+                </p>
+              )}
             </div>
 
-            <div className="mb-3">
-              <label className="form-label fw-bold small text-muted">Kata Sandi (Password)</label>
-              <div className="input-group">
-                <span className="input-group-text bg-light">
-                  <i className="bi bi-lock text-success"></i>
-                </span>
-                <input
-                  {...register('password')}
-                  type="password"
-                  className={`form-control ${errors.password ? 'is-invalid' : ''}`}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">
+                  Kata Sandi <span className="text-rose-600" aria-hidden="true">*</span>
+                </Label>
+                <Link
+                  href="/lupa-password"
+                  className="text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                >
+                  Lupa kata sandi?
+                </Link>
+              </div>
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  enterKeyHint="done"
                   placeholder="Masukkan kata sandi"
+                  className="h-11 pl-10 pr-11 text-base sm:text-sm"
+                  aria-invalid={errors.password ? 'true' : undefined}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                  {...register('password')}
                 />
-                {errors.password && (
-                  <div className="invalid-feedback">{errors.password.message}</div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
+              {errors.password && (
+                <p id="password-error" className="text-xs font-medium text-rose-600">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <div className="form-check">
-                <input {...register('remember')} className="form-check-input" type="checkbox" id="rememberMe" />
-                <label className="form-check-label small text-muted" htmlFor="rememberMe">
-                  Ingat saya di perangkat ini
-                </label>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm"
-            >
+            <Button type="submit" disabled={loading} className="h-11 w-full text-sm font-bold">
               {loading ? (
-                <>
-                  <span className="spinner-border spinner-border-sm"></span>
-                  <span>Memverifikasi...</span>
-                </>
+                <span>Memverifikasi...</span>
               ) : (
                 <>
-                  <i className="bi bi-box-arrow-in-right fs-5"></i>
-                  <span>Masuk ke Dashboard</span>
+                  <LogIn className="h-4 w-4" />
+                  <span>Masuk ke Si Pandu</span>
                 </>
               )}
-            </button>
+            </Button>
           </form>
 
-          {/* Info Akun */}
-          <div className="mt-4 p-3 bg-light rounded-3 border text-center">
-            <div className="small fw-bold text-success mb-1">
-              <i className="bi bi-info-circle me-1"></i>Akun Admin Standar:
-            </div>
-            <div className="small text-muted">
-              Username: <strong className="text-dark">admin</strong>
-            </div>
-            <div className="small text-muted">
-              Password: <strong className="text-dark">admin123</strong>
-            </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-center text-xs text-slate-600">
+            Portal terpadu untuk <strong>Ketua PKK (Admin)</strong>,{' '}
+            <strong>Petugas Timbang</strong>, dan <strong>Warga / Nasabah</strong>.
           </div>
-        </div>
-      </div>
-    </div>
+        </CardContent>
+      </Card>
+    </main>
   );
 }
