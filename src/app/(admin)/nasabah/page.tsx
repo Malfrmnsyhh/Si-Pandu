@@ -1,159 +1,159 @@
 // src/app/(admin)/nasabah/page.tsx
-// Halaman Data Warga / Nasabah
+// Halaman Data Warga / Nasabah PKK (Server Component + Pagination)
 
+import Link from 'next/link';
+import { Prisma } from '@prisma/client';
+import { RotateCcw, Search, Users } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { formatRupiah } from '@/lib/utils';
-import NasabahActions from '@/components/NasabahActions';
-import ModalTambahNasabah from '@/components/ModalTambahNasabah';
-import { Nasabah } from '@prisma/client';
+import { getSessionUser } from '@/lib/rbac';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import NasabahManager from '@/components/features/NasabahManager';
+import PaginationBar from '@/components/features/PaginationBar';
 
-async function getNasabahList(q: string): Promise<Nasabah[]> {
-  return prisma.nasabah.findMany({
-    where: q
-      ? {
-          OR: [
-            { nama: { contains: q, mode: 'insensitive' } },
-            { kodeNasabah: { contains: q, mode: 'insensitive' } },
-          ],
-        }
-      : {},
-    orderBy: { nama: 'asc' },
-  });
-}
+export const dynamic = 'force-dynamic';
 
 export default async function NasabahPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
+  const user = await getSessionUser();
   const params = await searchParams;
-  const q = params.q ?? '';
-  const nasabahList = await getNasabahList(q);
+  const q = params.q?.trim() ?? '';
+  const status = params.status ?? 'aktif';
+  const rawPage = Number.parseInt(params.page ?? '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const limit = 20;
+
+  const where: Prisma.NasabahWhereInput = {};
+  if (status === 'aktif') where.aktif = true;
+  else if (status === 'nonaktif') where.aktif = false;
+
+  if (q) {
+    where.OR = [
+      { nama: { contains: q, mode: 'insensitive' } },
+      { kodeNasabah: { contains: q, mode: 'insensitive' } },
+      { noHp: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+
+  const [nasabahList, total] = await Promise.all([
+    prisma.nasabah.findMany({
+      where,
+      orderBy: [{ aktif: 'desc' }, { nama: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        user: { select: { username: true, email: true } },
+      },
+    }),
+    prisma.nasabah.count({ where }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <>
-      {/* Header */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div>
-          <h4 className="fw-bold text-dark mb-1">
-            <i className="bi bi-people-fill text-success me-2"></i>Data Warga / Nasabah PKK
-          </h4>
-          <p className="text-muted mb-0">
-            Kelola informasi anggota PKK dan warga yang aktif menyetorkan sampah.
-          </p>
-        </div>
-        <button className="btn btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#modalTambahNasabah">
-          <i className="bi bi-person-plus-fill me-1"></i>Tambah Warga Baru
-        </button>
+    <div className="space-y-6">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
+          <Users className="h-6 w-6 text-emerald-700" />
+          Data Warga / Nasabah PKK
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Kelola profil warga, akun portal mandiri, akumulasi sampah, dan pencairan saldo tabungan.
+        </p>
       </div>
 
-      {/* Search & Filter */}
-      <div className="content-card mb-4">
-        <form method="GET">
-          <div className="row g-3">
-            <div className="col-md-8">
-              <label className="form-label small fw-semibold text-muted">Pencarian Cepat</label>
-              <div className="input-group">
-                <span className="input-group-text bg-white">
-                  <i className="bi bi-search"></i>
-                </span>
-                <input
-                  type="text"
-                  name="q"
-                  defaultValue={q}
-                  className="form-control"
-                  placeholder="Cari nama warga / kode nasabah..."
-                />
+      {/* Filter */}
+      <Card>
+        <CardContent className="pt-5">
+          <search>
+            <form method="GET" action="/nasabah" className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-6">
+                <label htmlFor="q-nasabah" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Pencarian Warga
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="q-nasabah"
+                    name="q"
+                    type="search"
+                    defaultValue={q}
+                    placeholder="Cari nama, kode warga (W-001), atau nomor HP..."
+                    className="pl-9"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="col-md-4 d-flex align-items-end gap-2">
-              <button type="submit" className="btn btn-success">
-                <i className="bi bi-search me-1"></i>Cari
-              </button>
-              <a href="/nasabah" className="btn btn-light border">
-                <i className="bi bi-arrow-counterclockwise"></i>
-              </a>
-            </div>
-          </div>
-        </form>
-      </div>
+              <div className="sm:col-span-3">
+                <label htmlFor="st-nasabah" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Status
+                </label>
+                <select
+                  id="st-nasabah"
+                  name="status"
+                  defaultValue={status}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="aktif">Warga Aktif</option>
+                  <option value="semua">Semua Status</option>
+                  <option value="nonaktif">Nonaktif</option>
+                </select>
+              </div>
+              <div className="flex items-end gap-2 sm:col-span-3">
+                <Button type="submit" className="flex-1">
+                  <Search className="h-4 w-4" />
+                  <span>Cari</span>
+                </Button>
+                <Button asChild type="button" variant="outline" size="icon" title="Reset filter">
+                  <Link href="/nasabah">
+                    <RotateCcw className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </form>
+          </search>
+        </CardContent>
+      </Card>
 
-      {/* Tabel Nasabah */}
-      <div className="content-card">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-bold text-dark mb-0">Daftar Warga Terdaftar</h6>
-          <span className="badge bg-light text-dark border">Total: {nasabahList.length} Warga</span>
-        </div>
-        <div className="table-responsive">
-          <table className="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th style={{ width: 50 }}>No</th>
-                <th>ID Warga</th>
-                <th>Nama Lengkap</th>
-                <th>No. WhatsApp</th>
-                <th>Akumulasi Sampah</th>
-                <th>Saldo Tabungan</th>
-                <th style={{ width: 120 }}>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nasabahList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    <i className="bi bi-people fs-2 text-muted d-block mb-1"></i>
-                    {q ? `Tidak ada warga dengan nama "${q}".` : 'Belum ada warga terdaftar. Klik tombol Tambah Warga Baru.'}
-                  </td>
-                </tr>
-              ) : (
-                nasabahList.map((n, idx) => (
-                  <tr key={n.id}>
-                    <td>{idx + 1}</td>
-                    <td>
-                      <span className="badge bg-light text-dark border">{n.kodeNasabah}</span>
-                    </td>
-                    <td>
-                      <div className="fw-bold text-dark">{n.nama}</div>
-                      {(n.rt || n.rw) && (
-                        <small className="text-muted">
-                          <i className="bi bi-geo-alt me-1"></i>RT {n.rt} / RW {n.rw}
-                        </small>
-                      )}
-                    </td>
-                    <td>
-                      {n.noHp ? (
-                        <a
-                          href={`https://wa.me/${n.noHp.replace(/[^0-9]/g, '').replace(/^0/, '62')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-decoration-none text-success fw-semibold"
-                        >
-                          <i className="bi bi-whatsapp me-1"></i>{n.noHp}
-                        </a>
-                      ) : (
-                        <span className="text-muted">-</span>
-                      )}
-                    </td>
-                    <td>
-                      <strong className="text-dark">{n.totalSampah.toFixed(1)} Kg</strong>
-                    </td>
-                    <td>
-                      <strong className="text-success">{formatRupiah(n.saldo)}</strong>
-                    </td>
-                    <td>
-                      {/* Client Component untuk tombol Tarik Saldo & Hapus */}
-                      <NasabahActions nasabahId={n.id} nasabahNama={n.nama} saldo={n.saldo} />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Modal Tambah Nasabah (Client Component) */}
-      <ModalTambahNasabah />
-    </>
+      {/* Tabel */}
+      <Card>
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle>Daftar Nasabah</CardTitle>
+          <Badge variant="outline">Total: {total} Warga</Badge>
+        </CardHeader>
+        <CardContent>
+          <NasabahManager
+            role={user?.role ?? 'PETUGAS'}
+            offset={(page - 1) * limit}
+            nasabahList={nasabahList.map((n) => ({
+              id: n.id,
+              kodeNasabah: n.kodeNasabah,
+              nama: n.nama,
+              nik: n.nik,
+              noHp: n.noHp,
+              rt: n.rt,
+              rw: n.rw,
+              saldo: n.saldo,
+              totalSampahKg: n.totalSampahKg,
+              totalSampahUnit: n.totalSampahUnit,
+              aktif: n.aktif,
+              usernameAkun: n.user?.username ?? null,
+              emailAkun: n.user?.email ?? null,
+            }))}
+          />
+          <PaginationBar
+            basePath="/nasabah"
+            page={page}
+            totalPages={totalPages}
+            totalItems={total}
+            queryParams={{ q: q || undefined, status: status !== 'aktif' ? status : undefined }}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

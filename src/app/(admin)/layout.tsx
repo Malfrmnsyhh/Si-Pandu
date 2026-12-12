@@ -1,31 +1,41 @@
 // src/app/(admin)/layout.tsx
-// Layout yang dibungkus Sidebar + TopNavbar untuk semua halaman admin
+// Layout Admin & Petugas (Desktop Sidebar + Mobile Drawer + TopNavbar)
 
 import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
+import { getSessionUser } from '@/lib/rbac';
 import { formatTanggalIndo } from '@/lib/utils';
 import Sidebar from '@/components/Sidebar';
 import TopNavbar from '@/components/TopNavbar';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
+  const user = await getSessionUser();
 
-  // Guard: Jika belum login, redirect ke halaman login
-  if (!session) {
+  if (!user) {
     redirect('/login');
+  }
+  if (user.role === 'NASABAH') {
+    redirect('/portal');
   }
 
   const tanggalHariIni = formatTanggalIndo(new Date());
 
   return (
-    <div className="d-flex" style={{ minHeight: '100vh' }}>
-      <Sidebar />
-      <main id="content" className="flex-grow-1" style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopNavbar adminName={session.user?.name ?? 'Admin PKK'} tanggalHariIni={tanggalHariIni} />
-        <div className="p-3 p-lg-4 flex-grow-1">
-          {children}
-        </div>
-      </main>
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <aside className="no-print hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64 lg:shrink-0">
+        <Sidebar role={user.role} nama={user.nama} />
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopNavbar
+          adminName={user.nama}
+          role={user.role}
+          tanggalHariIni={tanggalHariIni}
+          emailVerified={Boolean(user.emailVerifiedAt)}
+        />
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">{children}</main>
+      </div>
     </div>
   );
 }

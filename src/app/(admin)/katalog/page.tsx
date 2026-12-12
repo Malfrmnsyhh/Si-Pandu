@@ -1,159 +1,144 @@
 // src/app/(admin)/katalog/page.tsx
-// Halaman Master Katalog Harga Sampah (57 Jenis)
+// Halaman Master Katalog Harga Sampah & Stok Gudang
 
+import Link from 'next/link';
+import { Prisma } from '@prisma/client';
+import { Info, RotateCcw, Search, Tags } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { formatRupiah } from '@/lib/utils';
-import ModalUbahHarga from '@/components/ModalUbahHarga';
+import { getSessionUser } from '@/lib/rbac';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import KatalogManager from '@/components/features/KatalogManager';
 
-async function getKatalog(q: string, kategori: string) {
-  const where: Record<string, unknown> = {};
-  if (q) where.OR = [{ nama: { contains: q, mode: 'insensitive' } }, { kategori: { contains: q, mode: 'insensitive' } }];
-  if (kategori) where.kategori = { contains: kategori, mode: 'insensitive' };
-
-  return prisma.kategoriSampah.findMany({
-    where,
-    orderBy: [{ kategori: 'asc' }, { nama: 'asc' }],
-  });
-}
+export const dynamic = 'force-dynamic';
 
 export default async function KatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; kategori?: string }>;
+  searchParams: Promise<{ q?: string; kategori?: string; semua?: string }>;
 }) {
+  const user = await getSessionUser();
   const params = await searchParams;
-  const q = params.q ?? '';
-  const kategori = params.kategori ?? '';
-  const katalogList = await getKatalog(q, kategori);
+  const q = params.q?.trim() ?? '';
+  const kategori = params.kategori?.trim() ?? '';
+  const showAll = params.semua === '1';
 
-  // Ambil semua kategori unik untuk tab filter
-  const allKategori = await prisma.kategoriSampah.findMany({
-    select: { kategori: true },
-    distinct: ['kategori'],
-    orderBy: { kategori: 'asc' },
-  });
+  const where: Prisma.KategoriSampahWhereInput = {};
+  if (!showAll) where.aktif = true;
+  if (q) {
+    where.OR = [
+      { nama: { contains: q, mode: 'insensitive' } },
+      { kode: { contains: q, mode: 'insensitive' } },
+      { kategori: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+  if (kategori) where.kategori = { equals: kategori, mode: 'insensitive' };
+
+  const [katalogList, allKategori] = await Promise.all([
+    prisma.kategoriSampah.findMany({
+      where,
+      orderBy: [{ aktif: 'desc' }, { kategori: 'asc' }, { nama: 'asc' }],
+    }),
+    prisma.kategoriSampah.findMany({
+      select: { kategori: true },
+      distinct: ['kategori'],
+      orderBy: { kategori: 'asc' },
+    }),
+  ]);
 
   return (
-    <>
-      {/* Header */}
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div className="space-y-6">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
+          <Tags className="h-6 w-6 text-emerald-700" />
+          Master Katalog Harga &amp; Stok Sampah
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Referensi harga beli warga, estimasi harga jual pengepul/BSI, dan pemantauan stok terkumpul.
+        </p>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
         <div>
-          <h4 className="fw-bold text-dark mb-1">
-            <i className="bi bi-tags-fill text-success me-2"></i>Master Katalog Harga Sampah
-          </h4>
-          <p className="text-muted mb-0">
-            Daftar harga beli per satuan/kilogram yang berlaku saat warga menyetorkan sampah.
-          </p>
+          <strong>Referensi Standar BSI (Bank Sampah Induk) Surabaya</strong> — menampilkan{' '}
+          <strong>{katalogList.length}</strong> jenis sampah. Harga hanya dapat diubah oleh Admin PKK.
         </div>
       </div>
 
-      <div className="alert alert-info border-0 rounded-4 d-flex align-items-center gap-3 mb-4">
-        <i className="bi bi-info-circle-fill fs-3 text-primary"></i>
-        <div>
-          <strong>Referensi Harga: BSI (Bank Sampah Induk) Surabaya 2023</strong>
-          <div className="small text-muted">
-            Total {katalogList.length} jenis sampah tercatat. Harga beli dapat diubah sewaktu-waktu sesuai kondisi pasar.
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filter Tab */}
-      <div className="content-card mb-4">
-        <form method="GET">
-          <div className="row g-3">
-            <div className="col-md-6">
-              <label className="form-label small fw-semibold text-muted">Cari Jenis Sampah</label>
-              <div className="input-group">
-                <span className="input-group-text bg-white"><i className="bi bi-search"></i></span>
-                <input type="text" name="q" defaultValue={q} className="form-control" placeholder="Cari nama / kategori sampah..." />
+      {/* Filter */}
+      <Card>
+        <CardContent className="pt-5">
+          <search>
+            <form method="GET" action="/katalog" className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-5">
+                <label htmlFor="q-kat" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Cari Jenis Sampah
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="q-kat"
+                    name="q"
+                    type="search"
+                    defaultValue={q}
+                    placeholder="Cari kode, nama, atau kategori..."
+                    className="pl-9"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="col-md-4">
-              <label className="form-label small fw-semibold text-muted">Filter Kategori</label>
-              <select name="kategori" className="form-select" defaultValue={kategori}>
-                <option value="">Semua Kategori</option>
-                {allKategori.map((k) => (
-                  <option key={k.kategori} value={k.kategori}>{k.kategori}</option>
-                ))}
-              </select>
-            </div>
-            <div className="col-md-2 d-flex align-items-end gap-2">
-              <button type="submit" className="btn btn-success w-100">
-                <i className="bi bi-filter me-1"></i>Filter
-              </button>
-              <a href="/katalog" className="btn btn-light border">
-                <i className="bi bi-x"></i>
-              </a>
-            </div>
-          </div>
-        </form>
-      </div>
+              <div className="sm:col-span-4">
+                <label htmlFor="f-kat" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Kategori
+                </label>
+                <select
+                  id="f-kat"
+                  name="kategori"
+                  defaultValue={kategori}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">Semua Kategori</option>
+                  {allKategori.map((k) => (
+                    <option key={k.kategori} value={k.kategori}>
+                      {k.kategori}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-end gap-2 sm:col-span-3">
+                <Button type="submit" className="flex-1">
+                  Filter
+                </Button>
+                <Button asChild type="button" variant="outline" size="icon" title="Reset">
+                  <Link href="/katalog">
+                    <RotateCcw className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </form>
+          </search>
+        </CardContent>
+      </Card>
 
-      {/* Tabel Katalog */}
-      <div className="content-card">
-        <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-bold text-dark mb-0">Daftar Harga Sampah Resmi</h6>
-          <span className="badge bg-light text-dark border">Total: {katalogList.length} Jenis</span>
-        </div>
-        <div className="table-responsive">
-          <table className="table table-hover align-middle">
-            <thead>
-              <tr>
-                <th style={{ width: 50 }}>No</th>
-                <th>Kode</th>
-                <th>Kategori</th>
-                <th>Nama Jenis Sampah</th>
-                <th>Harga Beli</th>
-                <th>Satuan</th>
-                <th style={{ width: 100 }}>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {katalogList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    <i className="bi bi-tags fs-2 d-block mb-1"></i>
-                    Tidak ada data yang cocok.
-                  </td>
-                </tr>
-              ) : (
-                katalogList.map((k, idx) => (
-                  <tr key={k.id}>
-                    <td>{idx + 1}</td>
-                    <td><code className="text-muted">{k.kode}</code></td>
-                    <td>
-                      <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
-                        {k.kategori}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="fw-semibold text-dark">{k.nama}</div>
-                      {k.deskripsi && (
-                        <small className="text-muted" style={{ maxWidth: 300, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {k.deskripsi}
-                        </small>
-                      )}
-                    </td>
-                    <td>
-                      <strong className="text-success fs-6">{formatRupiah(k.harga)}</strong>
-                    </td>
-                    <td>
-                      <span className="badge bg-secondary bg-opacity-10 text-secondary">/{k.satuan}</span>
-                    </td>
-                    <td>
-                      <ModalUbahHarga
-                        katalogId={k.id}
-                        namaKatalog={k.nama}
-                        hargaSekarang={k.harga}
-                      />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
+      <Card>
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle>Daftar Harga &amp; Stok Gudang</CardTitle>
+          <div className="flex items-center gap-2">
+            <Link
+              href={showAll ? '/katalog' : '/katalog?semua=1'}
+              className="text-xs font-semibold text-emerald-700 hover:underline"
+            >
+              {showAll ? 'Sembunyikan Nonaktif' : 'Tampilkan Termasuk Nonaktif'}
+            </Link>
+            <Badge variant="outline">{katalogList.length} Jenis</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <KatalogManager items={katalogList} role={user?.role ?? 'PETUGAS'} />
+        </CardContent>
+      </Card>
+    </div>
   );
 }
