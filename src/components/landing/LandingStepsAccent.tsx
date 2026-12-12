@@ -1,10 +1,20 @@
+'use client';
 // src/components/landing/LandingStepsAccent.tsx
-// Blok penuh aksen light-green-500 -> tea-green-500 dengan watermark "SIPANDU",
-// Dark Preview Card Portal Saldo Warga (kiri), & 3 Langkah Mudah (kanan)
+// Blok penuh light-green-500 -> tea-green-500 dengan animasi Dark Preview Card & 3 Langkah stagger
 
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { formatAngka, formatRupiah } from '@/lib/utils';
+import {
+  DEFAULT_VIEWPORT,
+  FadeIn,
+  POP_SPRING,
+  SMOOTH_EASE,
+  StaggerContainer,
+  StaggerItem,
+  TapScale,
+} from '@/components/motion/MotionPrimitives';
 
 export interface LandingStepsAccentProps {
   isLoggedIn: boolean;
@@ -54,14 +64,22 @@ export default function LandingStepsAccent({
       </div>
 
       <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        {/* Heading on Mobile first (matching 02 — Landing Page Mobile 390px) */}
-        <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-baltic-blue-100 lg:hidden">
-          Mulai Menabung Sampah dalam 3 Langkah Mudah
-        </h2>
+        {/* Heading on Mobile first */}
+        <FadeIn direction="up" distance={16} className="lg:hidden">
+          <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-baltic-blue-100">
+            Mulai Menabung Sampah dalam 3 Langkah Mudah
+          </h2>
+        </FadeIn>
 
-        {/* Left: Dark Portal Saldo Preview Card */}
+        {/* Left: Dark Portal Saldo Preview Card (FadeIn left + PopIn) */}
         <div className="lg:col-span-5">
-          <div className="rounded-3xl bg-baltic-blue-100 p-6 text-white shadow-2xl sm:p-8">
+          <motion.div
+            initial={{ opacity: 0, x: -20, scale: 0.94 }}
+            whileInView={{ opacity: 1, x: 0, scale: 1 }}
+            viewport={DEFAULT_VIEWPORT}
+            transition={{ duration: 0.55, ease: SMOOTH_EASE }}
+            className="rounded-3xl bg-baltic-blue-100 p-6 text-white shadow-2xl sm:p-8"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex rounded-full bg-baltic-blue-200 px-3.5 py-1.5 text-xs font-bold text-light-green-500">
                 Tabungan Warga PKK
@@ -108,40 +126,50 @@ export default function LandingStepsAccent({
               >
                 Daftar Harga
               </a>
-              <Link
-                href={isLoggedIn ? dashboardHref : '/register'}
-                aria-label="Daftar atau buka portal"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-light-green-500 text-baltic-blue-100 transition-colors hover:bg-light-green-400"
-              >
-                <Plus className="h-5 w-5" />
-              </Link>
+              <TapScale>
+                <Link
+                  href={isLoggedIn ? dashboardHref : '/register'}
+                  aria-label="Daftar atau buka portal"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-light-green-500 text-baltic-blue-100 transition-colors hover:bg-light-green-400"
+                >
+                  <Plus className="h-5 w-5" />
+                </Link>
+              </TapScale>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Right: Heading + 3 Steps (High contrast baltic-blue-100 text on light-green) */}
+        {/* Right: Heading + 3 Staggered Steps */}
         <div className="space-y-8 lg:col-span-7">
-          <h2 className="hidden text-3xl font-extrabold leading-tight tracking-tight text-baltic-blue-100 lg:block lg:text-4xl">
-            Mulai Menabung Sampah dalam 3 Langkah Mudah
-          </h2>
+          <FadeIn direction="up" distance={16} className="hidden lg:block">
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-baltic-blue-100 lg:text-4xl">
+              Mulai Menabung Sampah dalam 3 Langkah Mudah
+            </h2>
+          </FadeIn>
 
-          <ol className="space-y-6">
+          <StaggerContainer staggerChildren={0.09} className="space-y-6">
             {STEPS.map((step) => (
-              <li key={step.num} className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-baltic-blue-100 font-mono text-sm font-extrabold text-light-green-500 shadow-sm sm:h-12 sm:w-12">
-                  {step.num}
-                </span>
-                <div>
-                  <h3 className="text-base font-extrabold text-baltic-blue-100 sm:text-lg">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-baltic-blue-200">
-                    {step.desc}
-                  </p>
+              <StaggerItem key={step.num} direction="right" distance={18}>
+                <div className="flex items-start gap-4">
+                  <motion.span
+                    whileHover={{ scale: 1.08 }}
+                    transition={POP_SPRING}
+                    className="flex h-11 w-11 shrink-0 cursor-default items-center justify-center rounded-full bg-baltic-blue-100 font-mono text-sm font-extrabold text-light-green-500 shadow-sm sm:h-12 sm:w-12"
+                  >
+                    {step.num}
+                  </motion.span>
+                  <div>
+                    <h3 className="text-base font-extrabold text-baltic-blue-100 sm:text-lg">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-baltic-blue-200">
+                      {step.desc}
+                    </p>
+                  </div>
                 </div>
-              </li>
+              </StaggerItem>
             ))}
-          </ol>
+          </StaggerContainer>
         </div>
       </div>
     </section>

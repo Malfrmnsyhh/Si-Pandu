@@ -1,10 +1,11 @@
 // src/app/page.tsx
-// Landing Page Publik Si Pandu v2.0 (FigCraft Parity + Live Prisma DB & NextAuth Session)
+// Landing Page Publik Si Pandu v2.0 — Server Component (tanpa "use client") dengan MotionProvider
 
 import { MessageCircle } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/rbac';
 import { Button } from '@/components/ui/button';
+import { FadeIn, MotionProvider, TapScale } from '@/components/motion/MotionPrimitives';
 import PublicKatalogShowcase, {
   type PublicKatalogItem,
 } from '@/components/features/PublicKatalogShowcase';
@@ -86,119 +87,130 @@ export default async function LandingPage() {
   const katalogCount = data.katalog.length || 57;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-white text-baltic-blue-100">
-      {/* 1. Sticky Light Navbar */}
-      <LandingNavbar isLoggedIn={isLoggedIn} role={role} dashboardHref={dashboardHref} />
+    <MotionProvider>
+      <div className="min-h-screen overflow-x-clip bg-white text-baltic-blue-100">
+        {/* 1. Sticky Light Navbar */}
+        <LandingNavbar isLoggedIn={isLoggedIn} role={role} dashboardHref={dashboardHref} />
 
-      <main>
-        {/* 2. Split Hero + Floating Cards Composition */}
-        <LandingHero
-          isLoggedIn={isLoggedIn}
-          role={role}
-          dashboardHref={dashboardHref}
-          katalogCount={katalogCount}
-          totalWarga={data.totalWarga}
-          totalKg={data.totalKg}
-          totalUnit={data.totalUnit}
-          totalSaldoWarga={data.totalSaldoWarga}
-          latestSetoran={data.latestSetoran}
-        />
+        <main>
+          {/* 2. Split Hero + Floating Cards Composition */}
+          <LandingHero
+            isLoggedIn={isLoggedIn}
+            role={role}
+            dashboardHref={dashboardHref}
+            katalogCount={katalogCount}
+            totalWarga={data.totalWarga}
+            totalKg={data.totalKg}
+            totalUnit={data.totalUnit}
+            totalSaldoWarga={data.totalSaldoWarga}
+            latestSetoran={data.latestSetoran}
+          />
 
-        {/* 3. Trust Strip */}
-        <LandingTrustStrip />
+          {/* 3. Trust Strip */}
+          <LandingTrustStrip />
 
-        {/* 4. Bento 4-Column Features */}
-        <LandingFeaturesBento katalogCount={katalogCount} />
+          {/* 4. Bento 4-Column Features */}
+          <LandingFeaturesBento katalogCount={katalogCount} />
 
-        {/* 5. 3 Langkah Mudah (Light-Green Accent Block) */}
-        <LandingStepsAccent
-          isLoggedIn={isLoggedIn}
-          dashboardHref={dashboardHref}
-          totalKg={data.totalKg}
-          totalUnit={data.totalUnit}
-        />
+          {/* 5. 3 Langkah Mudah (Light-Green Accent Block) */}
+          <LandingStepsAccent
+            isLoggedIn={isLoggedIn}
+            dashboardHref={dashboardHref}
+            totalKg={data.totalKg}
+            totalUnit={data.totalUnit}
+          />
 
-        {/* 6. Daftar Harga Populer BSI (Live DB) & Jadwal Pos PKK */}
-        <section id="daftar-harga" className="scroll-mt-20 bg-tea-green-900 py-16 sm:py-24">
-          <span id="katalog" className="sr-only" />
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 space-y-3">
-              <span className="inline-flex items-center rounded-full bg-baltic-blue-500 px-4 py-1.5 text-xs font-bold text-white">
-                Daftar Harga &amp; Operasional
-              </span>
-              <h2 className="text-2xl font-extrabold tracking-tight text-baltic-blue-100 sm:text-4xl">
-                Daftar Harga Populer BSI &amp; Jadwal Pos PKK
-              </h2>
-            </div>
-
-            <div className="grid items-start gap-6 lg:grid-cols-12">
-              {/* Left: Live Searchable Katalog Table Card */}
-              <div className="lg:col-span-7 xl:col-span-8">
-                <PublicKatalogShowcase items={data.katalog} />
-              </div>
-
-              {/* Right: Jadwal Penimbangan & Lokasi Sekretariat PKK */}
-              <aside
-                id="jadwal"
-                className="rounded-3xl border border-baltic-blue-900 bg-white p-6 shadow-sm lg:col-span-5 xl:col-span-4"
-              >
-                <span className="inline-flex rounded-full bg-tea-green-800 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-light-green-100">
-                  OPERASIONAL POS PKK
+          {/* 6. Daftar Harga Populer BSI (Live DB) & Jadwal Pos PKK */}
+          <section id="daftar-harga" className="scroll-mt-20 bg-tea-green-900 py-16 sm:py-24">
+            <span id="katalog" className="sr-only" />
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <FadeIn direction="up" distance={16} className="mb-10 space-y-3">
+                <span className="inline-flex items-center rounded-full bg-baltic-blue-500 px-4 py-1.5 text-xs font-bold text-white">
+                  Daftar Harga &amp; Operasional
                 </span>
+                <h2 className="text-2xl font-extrabold tracking-tight text-baltic-blue-100 sm:text-4xl">
+                  Daftar Harga Populer BSI &amp; Jadwal Pos PKK
+                </h2>
+              </FadeIn>
 
-                <h3 className="mt-4 text-xl font-extrabold leading-snug text-baltic-blue-100">
-                  Jadwal Penimbangan &amp; Lokasi Sekretariat PKK
-                </h3>
-
-                <div className="mt-5 space-y-3.5">
-                  <div className="rounded-2xl border border-tea-green-700 bg-tea-green-900 p-4">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-baltic-blue-500">
-                      Hari &amp; Jam Operasional
-                    </div>
-                    <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
-                      Setiap Sabtu &amp; Minggu • 08.00 – 11.30 WIB
-                    </div>
-                    <div className="mt-1 text-xs text-baltic-blue-300">
-                      Melayani setor sampah terpilah &amp; pencairan tunai fisik.
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-baltic-blue-900/70 bg-slate-50 p-4">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-baltic-blue-500">
-                      Lokasi Pos Bank Sampah
-                    </div>
-                    <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
-                      Balai Warga / Sekretariat PKK RW 05
-                    </div>
-                    <div className="mt-1 text-xs leading-relaxed text-baltic-blue-300">
-                      Jl. Melati Indah No. 12, Kel. Sukamaju, Surabaya (Samping Taman Warga)
-                    </div>
-                  </div>
+              <div className="grid items-start gap-6 lg:grid-cols-12">
+                {/* Left: Live Searchable Katalog Table Card */}
+                <div className="lg:col-span-7 xl:col-span-8">
+                  <PublicKatalogShowcase items={data.katalog} />
                 </div>
 
-                <p className="mt-4 text-xs leading-relaxed text-baltic-blue-300">
-                  Pencairan saldo dilakukan tunai langsung di sekretariat PKK tanpa potongan biaya
-                  admin maupun payment gateway.
-                </p>
-
-                <Button asChild variant="pillPrimary" size="pill" className="mt-5 w-full">
-                  <a
-                    href="https://wa.me/6281234567890?text=Halo%20Pengurus%20Bank%20Sampah%20Si%20Pandu%20PKK"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {/* Right: Jadwal Penimbangan & Lokasi Sekretariat PKK */}
+                <FadeIn
+                  direction="up"
+                  distance={18}
+                  delay={0.1}
+                  className="lg:col-span-5 xl:col-span-4"
+                >
+                  <aside
+                    id="jadwal"
+                    className="rounded-3xl border border-baltic-blue-900 bg-white p-6 shadow-sm"
                   >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Hubungi Pengurus via WhatsApp</span>
-                  </a>
-                </Button>
-              </aside>
-            </div>
-          </div>
-        </section>
-      </main>
+                    <span className="inline-flex rounded-full bg-tea-green-800 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-light-green-100">
+                      OPERASIONAL POS PKK
+                    </span>
 
-      {/* 7. Dark Final CTA Banner & 4-Column Footer */}
-      <LandingCtaFooter isLoggedIn={isLoggedIn} role={role} dashboardHref={dashboardHref} />
-    </div>
+                    <h3 className="mt-4 text-xl font-extrabold leading-snug text-baltic-blue-100">
+                      Jadwal Penimbangan &amp; Lokasi Sekretariat PKK
+                    </h3>
+
+                    <div className="mt-5 space-y-3.5">
+                      <div className="rounded-2xl border border-tea-green-700 bg-tea-green-900 p-4">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-baltic-blue-500">
+                          Hari &amp; Jam Operasional
+                        </div>
+                        <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
+                          Setiap Sabtu &amp; Minggu • 08.00 – 11.30 WIB
+                        </div>
+                        <div className="mt-1 text-xs text-baltic-blue-300">
+                          Melayani setor sampah terpilah &amp; pencairan tunai fisik.
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-baltic-blue-900/70 bg-slate-50 p-4">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-baltic-blue-500">
+                          Lokasi Pos Bank Sampah
+                        </div>
+                        <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
+                          Balai Warga / Sekretariat PKK RW 05
+                        </div>
+                        <div className="mt-1 text-xs leading-relaxed text-baltic-blue-300">
+                          Jl. Melati Indah No. 12, Kel. Sukamaju, Surabaya (Samping Taman Warga)
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 text-xs leading-relaxed text-baltic-blue-300">
+                      Pencairan saldo dilakukan tunai langsung di sekretariat PKK tanpa potongan
+                      biaya admin maupun payment gateway.
+                    </p>
+
+                    <TapScale className="mt-5">
+                      <Button asChild variant="pillPrimary" size="pill" className="w-full">
+                        <a
+                          href="https://wa.me/6281234567890?text=Halo%20Pengurus%20Bank%20Sampah%20Si%20Pandu%20PKK"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          <span>Hubungi Pengurus via WhatsApp</span>
+                        </a>
+                      </Button>
+                    </TapScale>
+                  </aside>
+                </FadeIn>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* 7. Dark Final CTA Banner & 4-Column Footer */}
+        <LandingCtaFooter isLoggedIn={isLoggedIn} role={role} dashboardHref={dashboardHref} />
+      </div>
+    </MotionProvider>
   );
 }
