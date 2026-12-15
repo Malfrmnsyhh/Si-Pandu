@@ -187,7 +187,7 @@ export default function LandingHero({
 
             {/* Floating Widget: Statistik Setoran (delay 0.35 + hover lift) */}
             <div className="absolute left-0 top-3 z-20 w-60">
-              <PopIn immediate delay={0.35} hoverLift>
+              <PopIn immediate hoverLift>
                 <div className="rounded-2xl border border-baltic-blue-900/90 bg-white p-4 shadow-lg transition-shadow hover:shadow-xl">
                   <div className="text-[11px] font-semibold text-baltic-blue-300">
                     Statistik Bank Sampah Live
@@ -216,8 +216,8 @@ export default function LandingHero({
 
             {/* Floating Card: Katalog 57 Jenis (PopIn 0.25 + FloatingElement 6.5s) */}
             <div className="absolute right-0 top-10 z-10 w-[300px]">
-              <PopIn immediate delay={0.25}>
-                <FloatingElement amplitude={7} duration={6.5} delay={0.4}>
+              <PopIn immediate hoverLift>
+                <FloatingElement amplitude={7} duration={6.5}>
                   <div className="rounded-3xl bg-gradient-to-br from-brand-emerald-500 to-light-green-500 p-5 shadow-xl">
                     <span className="inline-flex rounded-full bg-light-green-800 px-3 py-1 text-[10px] font-extrabold tracking-wider text-light-green-100">
                       KATALOG STANDAR BSI
@@ -238,7 +238,7 @@ export default function LandingHero({
 
             {/* Focal Card: Kartu Nasabah Si Pandu (PopIn 0.15 + FloatingElement 5.5s) */}
             <div className="absolute bottom-14 left-4 z-30 w-[355px]">
-              <PopIn immediate delay={0.15}>
+              <PopIn immediate hoverLift>
                 <FloatingElement amplitude={8} duration={5.5}>
                   <div className="rounded-3xl bg-gradient-to-br from-baltic-blue-500 to-tropical-teal-500 p-6 text-white shadow-2xl">
                     <div className="flex items-center justify-between gap-2">
