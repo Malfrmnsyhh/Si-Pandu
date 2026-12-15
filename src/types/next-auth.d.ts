@@ -10,7 +10,6 @@ declare module 'next-auth' {
     username: string;
     nama: string;
     email?: string | null;
-    emailVerifiedAt?: string | null;
     role: Role;
     nasabahId?: number | null;
   }
@@ -21,7 +20,6 @@ declare module 'next-auth' {
       username: string;
       nama: string;
       email?: string | null;
-      emailVerifiedAt?: string | null;
       role: Role;
       nasabahId?: number | null;
     } & DefaultSession['user'];
@@ -34,7 +32,6 @@ declare module '@auth/core/jwt' {
     username: string;
     nama: string;
     email?: string | null;
-    emailVerifiedAt?: string | null;
     role: Role;
     nasabahId?: number | null;
   }

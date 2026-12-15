@@ -23,7 +23,6 @@ export const authConfig: NextAuthConfig = {
         token.nama = user.nama;
         token.name = user.nama;
         token.email = user.email ?? null;
-        token.emailVerifiedAt = user.emailVerifiedAt ?? null;
         token.role = user.role;
         token.nasabahId = user.nasabahId ?? null;
       }
@@ -32,7 +31,6 @@ export const authConfig: NextAuthConfig = {
         const s = session as {
           nama?: string;
           email?: string | null;
-          emailVerifiedAt?: string | null;
         };
         if (typeof s.nama === 'string') {
           token.nama = s.nama;
@@ -40,9 +38,6 @@ export const authConfig: NextAuthConfig = {
         }
         if (s.email !== undefined) {
           token.email = s.email;
-        }
-        if (s.emailVerifiedAt !== undefined) {
-          token.emailVerifiedAt = s.emailVerifiedAt;
         }
       }
 
@@ -55,7 +50,6 @@ export const authConfig: NextAuthConfig = {
         session.user.nama = String(token.nama ?? token.name ?? '');
         session.user.name = session.user.nama;
         session.user.email = (token.email as string | null) ?? '';
-        session.user.emailVerifiedAt = (token.emailVerifiedAt as string | null) ?? null;
         session.user.role = (token.role as Role) ?? 'NASABAH';
         session.user.nasabahId = (token.nasabahId as number | null) ?? null;
       }

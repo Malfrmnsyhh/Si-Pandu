@@ -11,7 +11,6 @@ export interface SessionUser {
   username: string;
   nama: string;
   email: string | null;
-  emailVerifiedAt: string | null;
   role: Role;
   nasabahId: number | null;
 }
@@ -28,7 +27,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     username: session.user.username,
     nama: session.user.nama || session.user.name || 'Pengguna',
     email: session.user.email || null,
-    emailVerifiedAt: session.user.emailVerifiedAt ?? null,
     role: session.user.role,
     nasabahId: session.user.nasabahId ?? null,
   };

@@ -56,7 +56,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           nama: user.nama,
           name: user.nama,
           email: user.email,
-          emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
           role: user.role,
           nasabahId: user.nasabahId,
         };

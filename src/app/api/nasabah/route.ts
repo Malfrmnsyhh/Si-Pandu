@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
         skip,
         take: limit,
         include: {
-          user: { select: { id: true, username: true, email: true, emailVerifiedAt: true, aktif: true } },
+          user: { select: { id: true, username: true, email: true, aktif: true } },
         },
       }),
       prisma.nasabah.count({ where }),

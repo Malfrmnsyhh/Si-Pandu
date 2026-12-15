@@ -37,7 +37,7 @@ export async function GET(
     const nasabah = await prisma.nasabah.findUnique({
       where: { id },
       include: {
-        user: { select: { id: true, username: true, email: true, emailVerifiedAt: true, aktif: true } },
+        user: { select: { id: true, username: true, email: true, aktif: true } },
         setoran: {
           orderBy: { tanggal: 'desc' },
           take: 30,

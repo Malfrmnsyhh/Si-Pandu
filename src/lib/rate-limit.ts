@@ -1,5 +1,5 @@
 // src/lib/rate-limit.ts
-// Rate limiter sliding-window in-memory untuk proteksi login & permintaan OTP
+// Rate limiter sliding-window in-memory untuk proteksi login & registrasi
 
 interface Bucket {
   timestamps: number[];

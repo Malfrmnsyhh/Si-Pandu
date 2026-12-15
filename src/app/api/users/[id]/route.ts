@@ -60,10 +60,8 @@ export async function PATCH(
         });
         if (dup) return apiError('Alamat email sudah digunakan akun lain.', 409);
         updateData.email = normalized;
-        updateData.emailVerifiedAt = null;
       } else if (!normalized) {
         updateData.email = null;
-        updateData.emailVerifiedAt = null;
       }
     }
 
@@ -79,7 +77,6 @@ export async function PATCH(
         username: true,
         nama: true,
         email: true,
-        emailVerifiedAt: true,
         role: true,
         aktif: true,
       },

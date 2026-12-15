@@ -10,7 +10,7 @@ const { auth } = NextAuth(authConfig);
 // Halaman publik yang bebas diakses tanpa login
 const PUBLIC_OPEN_PATHS = ['/'];
 // Halaman autentikasi yang redirect ke dashboard/portal jika user sudah login
-const AUTH_ONLY_GUEST_PATHS = ['/login', '/register', '/lupa-password'];
+const AUTH_ONLY_GUEST_PATHS = ['/login', '/register'];
 const ADMIN_ONLY_PATHS = ['/pengguna'];
 const STAFF_PATHS = [
   '/dashboard',
@@ -19,6 +19,7 @@ const STAFF_PATHS = [
   '/tabungan',
   '/katalog',
   '/penjualan',
+  '/periode',
   '/laporan',
   '/pengguna',
   '/profil',
@@ -49,15 +50,10 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Sudah login & buka halaman login/register/lupa-password → arahkan sesuai role
+  // Sudah login & buka halaman login/register → arahkan sesuai role
   if (isGuestAuthPage) {
     const dest = role === 'NASABAH' ? '/portal' : '/dashboard';
     return NextResponse.redirect(new URL(dest, req.nextUrl));
-  }
-
-  // Halaman verifikasi email boleh diakses semua role yang sudah login
-  if (pathname === '/verifikasi' || pathname.startsWith('/verifikasi/')) {
-    return NextResponse.next();
   }
 
   // Proteksi role NASABAH: tidak boleh masuk halaman admin/petugas
