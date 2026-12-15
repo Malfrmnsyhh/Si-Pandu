@@ -36,7 +36,7 @@ export default async function NasabahDetailPage({
     prisma.nasabah.findUnique({
       where: { id },
       include: {
-        user: { select: { username: true, email: true, emailVerifiedAt: true, aktif: true } },
+        user: { select: { username: true, email: true, aktif: true } },
         setoran: {
           orderBy: { tanggal: 'desc' },
           take: 30,

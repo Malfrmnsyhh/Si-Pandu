@@ -8,7 +8,7 @@ const TRUST_ITEMS = [
   'Standar Harga BSI',
   'Pembukuan Atomik',
   'Struk Thermal 58/80mm',
-  'Keamanan OTP Email',
+  'Keamanan Akses RBAC',
   'Pembukuan Kas Transparan',
 ] as const;
 

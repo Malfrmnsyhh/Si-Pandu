@@ -606,7 +606,7 @@ export default function NasabahManager({ nasabahList, role, offset }: Props) {
                 {buatAkun && (
                   <div className="grid gap-3 pt-1 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label htmlFor="n-email">Email Warga (OTP)</Label>
+                      <Label htmlFor="n-email">Email Warga</Label>
                       <Input
                         id="n-email"
                         type="email"

@@ -16,6 +16,7 @@ import {
   EyeOff,
   Lock,
   LogIn,
+  MessageCircle,
   Recycle,
   User as UserIcon,
 } from 'lucide-react';
@@ -30,6 +31,11 @@ const LoginSchema = z.object({
 });
 
 type LoginForm = z.infer<typeof LoginSchema>;
+
+const rawAdminWa = (process.env.NEXT_PUBLIC_ADMIN_WA || '6285163223304').replace(/\D/g, '');
+const adminWaResetHref = `https://wa.me/${rawAdminWa}?text=${encodeURIComponent(
+  'Halo Admin Si Pandu, saya lupa kata sandi akun saya dan mohon bantuan untuk reset kata sandi.'
+)}`;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,7 +64,7 @@ export default function LoginPage() {
 
       if (result?.error) {
         setErrorMsg(
-          'Username atau kata sandi tidak sesuai, atau akun belum diverifikasi / dinonaktifkan.'
+          'Username/email atau kata sandi tidak sesuai, atau akun sedang dinonaktifkan.'
         );
       } else {
         const session = await getSession();
@@ -139,12 +145,15 @@ export default function LoginPage() {
                 <Label htmlFor="password">
                   Kata Sandi <span className="text-rose-600" aria-hidden="true">*</span>
                 </Label>
-                <Link
-                  href="/lupa-password"
-                  className="rounded text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                <a
+                  href={adminWaResetHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded text-xs font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Lupa kata sandi?
-                </Link>
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Lupa kata sandi? Hubungi Admin</span>
+                </a>
               </div>
               <div className="relative">
                 <Lock

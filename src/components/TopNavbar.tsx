@@ -1,13 +1,12 @@
 'use client';
 // src/components/TopNavbar.tsx
-// Header responsif dengan Mobile Sheet Drawer, status verifikasi email, & menu akun
+// Header responsif dengan Mobile Sheet Drawer & menu akun
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import type { Role } from '@prisma/client';
 import {
-  AlertTriangle,
   CalendarDays,
   ChevronDown,
   LogOut,
@@ -15,7 +14,6 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import Sidebar from './Sidebar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -31,14 +29,12 @@ interface TopNavbarProps {
   adminName: string;
   role: Role;
   tanggalHariIni: string;
-  emailVerified: boolean;
 }
 
 export default function TopNavbar({
   adminName,
   role,
   tanggalHariIni,
-  emailVerified,
 }: TopNavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -76,15 +72,6 @@ export default function TopNavbar({
       </div>
 
       <div className="flex items-center gap-2.5 shrink-0">
-        {!emailVerified && (
-          <Link href="/verifikasi" className="hidden sm:inline-flex">
-            <Badge variant="warning" className="gap-1 hover:bg-amber-100">
-              <AlertTriangle className="h-3 w-3" />
-              <span>Verifikasi Email</span>
-            </Badge>
-          </Link>
-        )}
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="outline" className="h-10 gap-2 px-2.5">
@@ -111,14 +98,6 @@ export default function TopNavbar({
                 <span>Profil &amp; Keamanan</span>
               </Link>
             </DropdownMenuItem>
-            {!emailVerified && (
-              <DropdownMenuItem asChild>
-                <Link href="/verifikasi" className="flex items-center gap-2 text-amber-700">
-                  <AlertTriangle className="h-4 w-4" />
-                  <span>Verifikasi Email (OTP)</span>
-                </Link>
-              </DropdownMenuItem>
-            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => signOut({ callbackUrl: '/login' })}

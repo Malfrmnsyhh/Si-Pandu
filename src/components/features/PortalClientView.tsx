@@ -86,7 +86,6 @@ interface Props {
     username: string;
     nama: string;
     email: string | null;
-    emailVerifiedAt: string | null;
     role: string;
   };
 }
@@ -128,7 +127,7 @@ export default function PortalClientView({
           </TabsTrigger>
           <TabsTrigger value="akun" className="gap-1.5">
             <ShieldCheck className="h-4 w-4" />
-            <span>Akun &amp; OTP</span>
+            <span>Akun &amp; Keamanan</span>
           </TabsTrigger>
         </TabsList>
 

@@ -1,13 +1,12 @@
 'use client';
 // src/components/features/ProfilAccountPanel.tsx
-// Panel reusable untuk ganti password & verifikasi/ubah email via OTP (dipakai di /profil & /portal)
+// Panel reusable untuk kelola alamat email & ubah kata sandi (dipakai di /profil & /portal)
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, KeyRound, Mail, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { KeyRound, Mail, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,7 +17,6 @@ interface Props {
     username: string;
     nama: string;
     email: string | null;
-    emailVerifiedAt: string | null;
     role: string;
   };
 }
@@ -27,12 +25,8 @@ export default function ProfilAccountPanel({ user }: Props) {
   const router = useRouter();
   const { update } = useSession();
 
-  // Ubah / Verifikasi Email OTP
+  // Ubah Email
   const [newEmail, setNewEmail] = useState(user.email ?? '');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [devCode, setDevCode] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
   const [emailLoading, setEmailLoading] = useState(false);
 
   // Ganti Password
@@ -41,75 +35,27 @@ export default function ProfilAccountPanel({ user }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwLoading, setPwLoading] = useState(false);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setInterval(() => setCooldown((p) => (p <= 1 ? 0 : p - 1)), 1000);
-    return () => clearInterval(t);
-  }, [cooldown]);
-
-  const handleRequestEmailOtp = async (e: React.FormEvent) => {
+  const handleUpdateEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEmail.trim()) {
-      toast.error('Masukkan alamat email terlebih dahulu.');
-      return;
-    }
-
-    const purpose = user.email && newEmail.trim().toLowerCase() !== user.email.toLowerCase()
-      ? 'UBAH_EMAIL'
-      : 'AKTIVASI';
-
     setEmailLoading(true);
     try {
-      const res = await fetch('/api/auth/otp/request', {
-        method: 'POST',
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ purpose, newEmail: newEmail.trim() }),
+        body: JSON.stringify({ email: newEmail.trim() }),
       });
       const json = await res.json();
       if (!res.ok) {
-        toast.error(json.error || 'Gagal mengirim OTP.');
-        return;
-      }
-      setOtpSent(true);
-      setDevCode(json.data?.devCode ?? null);
-      setCooldown(60);
-      toast.success(json.message || 'Kode OTP terkirim ke email.');
-    } catch {
-      toast.error('Kesalahan jaringan saat mengirim OTP.');
-    } finally {
-      setEmailLoading(false);
-    }
-  };
-
-  const handleVerifyEmailOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const purpose = user.email && newEmail.trim().toLowerCase() !== user.email.toLowerCase()
-      ? 'UBAH_EMAIL'
-      : 'AKTIVASI';
-
-    setEmailLoading(true);
-    try {
-      const res = await fetch('/api/auth/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ purpose, code: otpCode.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error || 'Kode OTP tidak valid.');
+        toast.error(json.error || 'Gagal memperbarui alamat email.');
         return;
       }
       await update({
-        email: json.data?.email,
-        emailVerifiedAt: json.data?.emailVerifiedAt,
+        email: json.data?.email ?? null,
       });
-      setOtpSent(false);
-      setOtpCode('');
-      setDevCode(null);
-      toast.success(json.message || 'Email berhasil diverifikasi.');
+      toast.success(json.message || 'Alamat email berhasil diperbarui.');
       router.refresh();
     } catch {
-      toast.error('Kesalahan jaringan saat memverifikasi OTP.');
+      toast.error('Kesalahan jaringan saat memperbarui email.');
     } finally {
       setEmailLoading(false);
     }
@@ -151,92 +97,39 @@ export default function ProfilAccountPanel({ user }: Props) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      {/* Kartu Email & Verifikasi OTP */}
+      {/* Kartu Informasi Akun & Email */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
-              <Mail className="h-5 w-5 text-emerald-700" />
-              Email &amp; Verifikasi OTP
-            </CardTitle>
-            {user.emailVerifiedAt ? (
-              <Badge variant="success" className="gap-1">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Terverifikasi
-              </Badge>
-            ) : (
-              <Badge variant="warning" className="gap-1">
-                <ShieldAlert className="h-3.5 w-3.5" />
-                Belum Verifikasi
-              </Badge>
-            )}
-          </div>
+          <CardTitle className="flex items-center gap-2">
+            <Mail className="h-5 w-5 text-emerald-700" />
+            Informasi Akun &amp; Email
+          </CardTitle>
           <CardDescription>
             Username: <code className="font-semibold text-slate-900">{user.username}</code> • Role:{' '}
             <strong>{user.role}</strong>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {devCode && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              <strong>Mode Dev (Console):</strong> Kode OTP:{' '}
-              <code className="font-mono text-sm font-bold">{devCode}</code>
-            </div>
-          )}
-
-          <form onSubmit={handleRequestEmailOtp} className="space-y-3">
+          <form onSubmit={handleUpdateEmail} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="profil-email">Alamat Email</Label>
+              <Label htmlFor="profil-email">Alamat Email (Opsional)</Label>
               <Input
                 id="profil-email"
                 type="email"
                 autoComplete="email"
-                placeholder="nama@email.com"
+                placeholder="nama@email.com (opsional)"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                required
               />
+              <p className="text-xs text-muted-foreground">
+                Email dapat digunakan sebagai alternatif username saat masuk ke Si Pandu.
+              </p>
             </div>
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={emailLoading || cooldown > 0}
-              className="w-full"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>
-                {cooldown > 0
-                  ? `Kirim Ulang OTP (${cooldown}d)`
-                  : otpSent
-                    ? 'Kirim Ulang Kode OTP'
-                    : 'Kirim Kode OTP Verifikasi'}
-              </span>
+            <Button type="submit" variant="outline" disabled={emailLoading} className="w-full">
+              <Save className="h-4 w-4" />
+              <span>{emailLoading ? 'Menyimpan...' : 'Simpan Perubahan Email'}</span>
             </Button>
           </form>
-
-          {otpSent && (
-            <form onSubmit={handleVerifyEmailOtp} className="space-y-3 border-t pt-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="profil-otp">Masukkan Kode OTP 6 Digit</Label>
-                <Input
-                  id="profil-otp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="000000"
-                  className="text-center font-mono text-lg font-bold tracking-[0.35em]"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  required
-                />
-              </div>
-              <Button type="submit" disabled={emailLoading} className="w-full">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>{emailLoading ? 'Memverifikasi...' : 'Konfirmasi Kode OTP'}</span>
-              </Button>
-            </form>
-          )}
         </CardContent>
       </Card>
 

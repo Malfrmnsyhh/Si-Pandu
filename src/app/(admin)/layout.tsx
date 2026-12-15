@@ -32,7 +32,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           adminName={user.nama}
           role={user.role}
           tanggalHariIni={tanggalHariIni}
-          emailVerified={Boolean(user.emailVerifiedAt)}
         />
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">{children}</main>
       </div>

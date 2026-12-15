@@ -23,7 +23,6 @@ export default async function PortalLayout({ children }: { children: React.React
       <PortalHeader
         nama={nasabah?.nama ?? user.nama}
         kodeNasabah={nasabah?.kodeNasabah ?? user.username.toUpperCase()}
-        emailVerified={Boolean(user.emailVerifiedAt)}
       />
       <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
     </div>

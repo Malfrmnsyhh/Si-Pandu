@@ -4,17 +4,15 @@
 
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
-import { AlertTriangle, LogOut, Recycle, Tags } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { LogOut, Recycle, Tags } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
   nama: string;
   kodeNasabah: string;
-  emailVerified: boolean;
 }
 
-export default function PortalHeader({ nama, kodeNasabah, emailVerified }: Props) {
+export default function PortalHeader({ nama, kodeNasabah }: Props) {
   return (
     <header className="no-print sticky top-0 z-30 border-b border-emerald-900/10 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4">
@@ -39,14 +37,6 @@ export default function PortalHeader({ nama, kodeNasabah, emailVerified }: Props
               <span className="hidden sm:inline">Daftar Harga</span>
             </Link>
           </Button>
-          {!emailVerified && (
-            <Link href="/verifikasi" className="hidden sm:inline-flex">
-              <Badge variant="warning" className="gap-1">
-                <AlertTriangle className="h-3 w-3" />
-                <span>Verifikasi Email</span>
-              </Badge>
-            </Link>
-          )}
           <Button
             type="button"
             variant="outline"

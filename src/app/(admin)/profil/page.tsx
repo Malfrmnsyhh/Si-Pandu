@@ -18,7 +18,6 @@ export default async function ProfilPage() {
       username: true,
       nama: true,
       email: true,
-      emailVerifiedAt: true,
       role: true,
     },
   });
@@ -32,7 +31,7 @@ export default async function ProfilPage() {
           Profil &amp; Keamanan Akun
         </h1>
         <p className="text-sm text-muted-foreground">
-          Kelola alamat email verifikasi OTP dan kata sandi akun Anda.
+          Kelola alamat email dan kata sandi akun Anda.
         </p>
       </div>
 
@@ -41,7 +40,6 @@ export default async function ProfilPage() {
           username: dbUser.username,
           nama: dbUser.nama,
           email: dbUser.email,
-          emailVerifiedAt: dbUser.emailVerifiedAt ? dbUser.emailVerifiedAt.toISOString() : null,
           role: dbUser.role,
         }}
       />

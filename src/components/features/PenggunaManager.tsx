@@ -40,7 +40,6 @@ export interface UserListItem {
   username: string;
   nama: string;
   email: string | null;
-  emailVerifiedAt: string | null;
   role: 'ADMIN' | 'PETUGAS' | 'NASABAH';
   aktif: boolean;
   kodeNasabah: string | null;
@@ -192,15 +191,6 @@ export default function PenggunaManager({ users, currentUserId }: Props) {
                   <TableCell className="font-semibold text-slate-900">{u.nama}</TableCell>
                   <TableCell className="text-xs text-slate-600">
                     <div>{u.email || '-'}</div>
-                    {u.email && (
-                      <span
-                        className={
-                          u.emailVerifiedAt ? 'text-emerald-700 font-medium' : 'text-amber-700'
-                        }
-                      >
-                        {u.emailVerifiedAt ? 'Terverifikasi' : 'Belum verifikasi'}
-                      </span>
-                    )}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -314,7 +304,7 @@ export default function PenggunaManager({ users, currentUserId }: Props) {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="u-email">Email (untuk OTP Reset Password)</Label>
+              <Label htmlFor="u-email">Email (Opsional)</Label>
               <Input
                 id="u-email"
                 type="email"

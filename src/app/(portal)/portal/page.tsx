@@ -23,7 +23,6 @@ export default async function PortalPage() {
       username: true,
       nama: true,
       email: true,
-      emailVerifiedAt: true,
       role: true,
       nasabahId: true,
     },
@@ -188,7 +187,6 @@ export default async function PortalPage() {
           username: dbUser.username,
           nama: dbUser.nama,
           email: dbUser.email,
-          emailVerifiedAt: dbUser.emailVerifiedAt ? dbUser.emailVerifiedAt.toISOString() : null,
           role: dbUser.role,
         }}
       />

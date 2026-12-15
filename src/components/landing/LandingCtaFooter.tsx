@@ -131,12 +131,12 @@ export default function LandingCtaFooter({
                 </li>
                 <li>
                   <Link href="/register" className="hover:text-baltic-blue-100 hover:underline">
-                    Daftar &amp; Aktivasi Akun (OTP Email)
+                    Daftar Akun Warga
                   </Link>
                 </li>
                 <li>
-                  <Link href="/lupa-password" className="hover:text-baltic-blue-100 hover:underline">
-                    Lupa Password
+                  <Link href="/login" className="hover:text-baltic-blue-100 hover:underline">
+                    Masuk ke Akun
                   </Link>
                 </li>
               </ul>
