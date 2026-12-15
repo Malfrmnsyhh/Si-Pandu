@@ -12,10 +12,10 @@ Dibangun ulang dengan **Next.js 15 (App Router)**, **TypeScript**, **Prisma ORM*
   - **`ADMIN` (Ketua PKK):** Dashboard, kelola petugas, kelola warga, CRUD master katalog harga & stok, setor sampah, pembatalan Soft-Void, penarikan saldo, penjualan ke pengepul/BSI, dan laporan kas + ekspor Excel/CSV.
   - **`PETUGAS` (Bendahara / Lapangan):** Kelola warga, input setor sampah, proses pencairan saldo fisik, cetak struk, dan batalkan setoran inputan sendiri di hari yang sama.
   - **`NASABAH` (Warga):** Portal mandiri (`/portal`) mobile-first (*read-only* untuk keuangan) untuk cek saldo, akumulasi sampah (`Kg` & `Buah`), riwayat setoran & penarikan, cetak struk pribadi, serta kelola email/kata sandi.
-- **Autentikasi & OTP Email 6 Digit:**
-  - Login 1 pintu berbasis `username` + `password` (`bcryptjs`), proteksi JWT di Edge Middleware, dan rate limiter.
-  - Aktivasi/ubah email & reset kata sandi via **OTP 6 digit** (hash SHA-256, TTL 10 menit, maks 5 percobaan, cooldown 60 detik).
-  - Abstraksi layanan email via `EMAIL_PROVIDER`: **`resend`** untuk pengembangan lokal, **`smtp`** (Nodemailer) untuk server produksi Docker, dan **`console`** untuk fallback offline.
+- **Autentikasi & Registrasi Mandiri:**
+  - Login 1 pintu berbasis `username`/email + `password` (`bcryptjs`), proteksi JWT di Edge Middleware, dan rate limiter.
+  - Registrasi mandiri warga (`/register`) langsung aktif (`aktif: true`, auto-generate Kode Warga `W-XXX`) dan otomatis masuk ke Portal Warga (`/portal`).
+  - Bantuan lupa kata sandi di halaman `/login` terhubung langsung ke WhatsApp Admin via environment variable `NEXT_PUBLIC_ADMIN_WA` (Admin dapat mereset kata sandi akun di `/pengguna`).
 - **Siklus Hulu–Hilir & Akuntansi Atomik:**
   - **1 Nota Multi-Item** (`setorans` + `setoran_items`) dengan snapshot harga beli & pemisahan satuan `kg` vs `buah`.
   - **Soft-Void Aman:** Pembatalan transaksi menyimpan alasan & audit petugas serta membalik saldo, akumulasi, dan stok secara atomik (menolak void jika saldo warga sudah terlanjur dicairkan).
@@ -44,12 +44,10 @@ Salin `.env.example` menjadi `.env`:
 ```bash
 cp .env.example .env
 ```
-Isi koneksi database PostgreSQL (`DATABASE_URL` & `DIRECT_URL`), `AUTH_SECRET` / `NEXTAUTH_SECRET`, dan konfigurasi email lokal:
+Isi koneksi database PostgreSQL (`DATABASE_URL` & `DIRECT_URL`), `AUTH_SECRET` / `NEXTAUTH_SECRET`, dan nomor WhatsApp Admin untuk bantuan lupa kata sandi:
 ```env
-# Lokal pakai Resend (atau "console" untuk cetak OTP ke terminal)
-EMAIL_PROVIDER="resend"
-RESEND_API_KEY="re_xxxxxxxxx"
-EMAIL_FROM="Si Pandu PKK <onboarding@resend.dev>"
+# Nomor WhatsApp Admin (format internasional tanpa '+' / spasi)
+NEXT_PUBLIC_ADMIN_WA="6285163223304"
 ```
 
 ### 3. Migrasi Database & Seeder
@@ -76,7 +74,7 @@ Buka `http://localhost:3000`.
 ```bash
 npm run typecheck   # Cek TypeScript strict
 npm run lint        # Cek ESLint
-npm test            # Jalankan unit test (kalkulasi, OTP, CSV/Excel, rate-limit, email provider)
+npm test            # Jalankan unit test (kalkulasi, CSV/Excel, rate-limit, periode tutup buku)
 npm run build       # Build produksi Next.js standalone
 ```
 
@@ -84,21 +82,14 @@ npm run build       # Build produksi Next.js standalone
 
 ## Deploy Produksi dengan Docker
 
-Atur `.env` di server produksi dengan `EMAIL_PROVIDER="smtp"`:
+Atur `.env` di server produksi:
 ```env
 DATABASE_URL="postgresql://..."
 DIRECT_URL="postgresql://..."
 AUTH_SECRET="random-secret-minimal-32-karakter"
 NEXTAUTH_URL="https://sipandu.domainanda.com"
 AUTH_TRUST_HOST="true"
-
-EMAIL_PROVIDER="smtp"
-EMAIL_FROM="Si Pandu PKK <no-reply@domainanda.com>"
-SMTP_HOST="smtp.domainanda.com"
-SMTP_PORT="587"
-SMTP_SECURE="false"
-SMTP_USER="no-reply@domainanda.com"
-SMTP_PASS="password-smtp-anda"
+NEXT_PUBLIC_ADMIN_WA="6285163223304"
 ```
 
 Jalankan container:

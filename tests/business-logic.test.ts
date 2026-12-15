@@ -1,5 +1,5 @@
 // tests/business-logic.test.ts
-// Automated unit tests untuk core business logic, keamanan CSV/Excel, OTP, rate-limit, & Email provider
+// Automated unit tests untuk core business logic, keamanan CSV/Excel, rate-limit, & periode tutup buku
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,9 +13,7 @@ import {
   parseWibDateRange,
 } from '../src/lib/utils';
 import { buildExcelBuffer, buildSafeCsv, sanitizeSpreadsheetCell } from '../src/lib/export';
-import { generateNumericOtp, hashOtpCode, safeCompareHex } from '../src/lib/otp';
 import { checkRateLimit, clearRateLimit } from '../src/lib/rate-limit';
-import { resolveEmailProvider } from '../src/lib/email';
 import { suggestNextPeriode } from '../src/lib/periode';
 
 describe('Kalkulasi & Pemisahan Satuan Bank Sampah', () => {
@@ -105,19 +103,7 @@ describe('Keamanan Export CSV & ExcelJS (TC-12)', () => {
   });
 });
 
-describe('Keamanan OTP Email, Rate Limiter & Provider Abstraction', () => {
-  it('generateNumericOtp selalu 6 digit & hash SHA-256 cocok dengan timing-safe compare', () => {
-    const code = generateNumericOtp();
-    assert.match(code, /^\d{6}$/);
-    const h1 = hashOtpCode(code, 7, 'RESET_PASSWORD');
-    const h2 = hashOtpCode(code, 7, 'RESET_PASSWORD');
-    const hWrong = hashOtpCode('000000', 7, 'RESET_PASSWORD');
-    assert.equal(safeCompareHex(h1, h2), true);
-    if (code !== '000000') {
-      assert.equal(safeCompareHex(h1, hWrong), false);
-    }
-  });
-
+describe('Keamanan Rate Limiter', () => {
   it('rate limiter memblokir setelah melampaui batas request', () => {
     const key = `test-rl-${Date.now()}`;
     clearRateLimit(key);
@@ -127,32 +113,6 @@ describe('Keamanan OTP Email, Rate Limiter & Provider Abstraction', () => {
     assert.equal(blocked.allowed, false);
     assert.ok(blocked.retryAfterSeconds >= 1);
     clearRateLimit(key);
-  });
-
-  it('resolveEmailProvider mendukung pergantian Resend (dev) dan SMTP (prod) via env', () => {
-    const origProvider = process.env.EMAIL_PROVIDER;
-    const origResend = process.env.RESEND_API_KEY;
-    const origSmtp = process.env.SMTP_HOST;
-
-    try {
-      process.env.EMAIL_PROVIDER = 'resend';
-      process.env.RESEND_API_KEY = 're_test_123';
-      assert.equal(resolveEmailProvider(), 'resend');
-
-      process.env.EMAIL_PROVIDER = 'smtp';
-      process.env.SMTP_HOST = 'smtp.example.com';
-      assert.equal(resolveEmailProvider(), 'smtp');
-
-      process.env.EMAIL_PROVIDER = 'console';
-      assert.equal(resolveEmailProvider(), 'console');
-    } finally {
-      if (origProvider === undefined) delete process.env.EMAIL_PROVIDER;
-      else process.env.EMAIL_PROVIDER = origProvider;
-      if (origResend === undefined) delete process.env.RESEND_API_KEY;
-      else process.env.RESEND_API_KEY = origResend;
-      if (origSmtp === undefined) delete process.env.SMTP_HOST;
-      else process.env.SMTP_HOST = origSmtp;
-    }
   });
 });
 

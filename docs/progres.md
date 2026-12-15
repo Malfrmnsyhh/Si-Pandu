@@ -3,7 +3,7 @@
 > **Dokumen Spesifikasi Resmi:** [`docs/PRD.md`](./PRD.md)  
 > **Branch Aktif:** `akmal/dev`  
 > **Remote Repo:** `origin` (`https://github.com/Malfrmnsyhh/Si-Pandu.git`) | `upstream` (repo awal)  
-> **Terakhir Diperbarui:** 12 Desember 2026
+> **Terakhir Diperbarui:** 16 Desember 2026
 
 ---
 
@@ -26,7 +26,8 @@
 | **Fase 4** | Modul Hilir (Stok Gudang & Penjualan Pengepul/BSI), Dashboard v2 & Ekspor ExcelJS/CSV | Antigravity | Selesai | `100%` |
 | **Fase 5** | Portal Mandiri Nasabah/Warga (`/portal` + `/api/portal/*` anti-IDOR) | Antigravity | Selesai | `100%` |
 | **Fase 6** | Dockerization (`Dockerfile`, `docker-compose.yml`), Automated Tests & Dokumentasi UAS | Antigravity | Selesai | `100%` |
-| **Fase 7** | UX Polish: Landing Page Publik (`/`), Registrasi Warga OTP (`/register`) & Mobile Card View | Antigravity | Selesai | `100%` |
+| **Fase 7** | UX Polish: Landing Page Publik (`/`), Registrasi Warga (`/register`) & Mobile Card View | Antigravity | Selesai | `100%` |
+| **Fase 8** | Penghapusan Total Fitur Email OTP & Resend/SMTP + Tautan WA Admin (`NEXT_PUBLIC_ADMIN_WA`) | Antigravity | Selesai | `100%` |
 
 > *Catatan Migrasi DB Live Supabase:* File migrasi zero-loss (`prisma/migrations/20261212080000_sipandu_v2_schema/migration.sql`) & `prisma/seed.ts` sudah siap dan Prisma Client v2 sudah ter-generate. Saat `prisma migrate deploy` dijalankan pada 12 Des 2026, Supabase mengembalikan `FATAL: (ENOTFOUND) tenant/user postgres.kpyknipsxxkckzpevvho not found` (kemungkinan project Free Tier sedang *paused*). Begitu project di-restore di dashboard Supabase (atau diarahkan ke PostgreSQL Docker), jalankan `npm run db:migrate:deploy && npm run db:seed`.
 
@@ -82,6 +83,12 @@
 - [x] Pembaruan `middleware.ts` (akses terbuka `/`, guest auth `/login` & `/register`) & role-based redirect pasca login di `/login`
 - [x] Mobile Card View (`< md`) untuk `/nasabah`, `/setor`, dan `/portal` (riwayat setor & penarikan), tombol cepat Daftar Harga di header portal, serta perbaikan cleanup URL `?baru=1` di `/setor`
 
+### Fase 8 — Penghapusan Total Fitur Email OTP & Resend/SMTP
+- [x] Migrasi DB `20261216001000_remove_email_otp`: hapus tabel `email_otps`, enum `OtpPurpose`, dan kolom `users.email_verified_at`
+- [x] Hapus paket `resend`, `nodemailer`, `@types/nodemailer` serta konfigurasi email di `.env`, `.env.example`, dan `docker-compose.yml`
+- [x] Hapus `src/lib/otp.ts`, `src/lib/email/*`, 5 endpoint OTP (`/api/auth/otp/*`, `/api/auth/register/resend`, `/api/auth/register/verify`, `/api/auth/reset-password`), serta halaman `/verifikasi` & `/lupa-password`
+- [x] Sederhanakan `/register` menjadi 1 langkah langsung aktif (email opsional) + tambah `PATCH /api/auth/profile` untuk ubah email tanpa OTP + tautan WhatsApp Admin (`NEXT_PUBLIC_ADMIN_WA`) di `/login`
+
 ---
 
 ## Log Aktivitas & Commit Lokal (`akmal/dev`)
@@ -95,4 +102,5 @@
 | 2026-12-12 | Antigravity | Fase 4 | Hilir Pengepul/BSI, Rekap Kas PKK, Dashboard v2 & Export ExcelJS/CSV aman | Terintegrasi |
 | 2026-12-12 | Antigravity | Fase 5 | Portal Nasabah `/portal` mobile-first & anti-IDOR APIs | Terintegrasi |
 | 2026-12-12 | Antigravity | Fase 6 | Dockerfile standalone, docker-compose, 13 unit tests, README v2.0 | `lint` 0, `test` 13/13, `build` OK, `tsc` 0 |
-| 2026-12-12 | Antigravity | Fase 7 | Landing Page publik (`/`), Registrasi Warga OTP (`/register`), Mobile Card View (`/nasabah`, `/setor`, `/portal`) & fix `?baru=1` | `lint` 0, `test` 13/13, `build` 41 route OK, `tsc` 0 |
+| 2026-12-12 | Antigravity | Fase 7 | Landing Page publik (`/`), Registrasi Warga (`/register`), Mobile Card View (`/nasabah`, `/setor`, `/portal`) & fix `?baru=1` | `lint` 0, `test` 13/13, `build` 41 route OK, `tsc` 0 |
+| 2026-12-16 | Antigravity | Fase 8 | Penghapusan total fitur Email OTP & Resend/SMTP (DB, API, Middleware, UI, Env) + registrasi langsung aktif + tautan WA Admin (`NEXT_PUBLIC_ADMIN_WA`) | Terverifikasi |
