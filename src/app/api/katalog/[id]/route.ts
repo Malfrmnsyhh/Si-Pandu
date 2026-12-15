@@ -39,7 +39,11 @@ export async function PATCH(
         ...(validated.kategori !== undefined ? { kategori: validated.kategori } : {}),
         ...(validated.nama !== undefined ? { nama: validated.nama } : {}),
         ...(validated.hargaBeli !== undefined ? { hargaBeli: validated.hargaBeli } : {}),
-        ...(validated.hargaJualEst !== undefined ? { hargaJualEst: validated.hargaJualEst } : {}),
+        ...(validated.hargaJualEst !== undefined
+          ? { hargaJualEst: validated.hargaJualEst }
+          : validated.hargaBeli !== undefined
+            ? { hargaJualEst: validated.hargaBeli }
+            : {}),
         ...(validated.satuan !== undefined ? { satuan: validated.satuan } : {}),
         ...(validated.deskripsi !== undefined ? { deskripsi: validated.deskripsi || null } : {}),
         ...(validated.aktif !== undefined ? { aktif: validated.aktif } : {}),

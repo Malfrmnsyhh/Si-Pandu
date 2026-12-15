@@ -3,8 +3,9 @@
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Package, Phone, Scale, User as UserIcon, Wallet } from 'lucide-react';
+import { ArrowLeft, CalendarRange, Package, Phone, Scale, User as UserIcon, Wallet } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { ensureActivePeriode } from '@/lib/periode';
 import { formatAngka, formatNoHpWa, formatRupiah, formatTanggalPendek } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,25 +31,34 @@ export default async function NasabahDetailPage({
   const id = Number.parseInt(rawId, 10);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
 
-  const nasabah = await prisma.nasabah.findUnique({
-    where: { id },
-    include: {
-      user: { select: { username: true, email: true, emailVerifiedAt: true, aktif: true } },
-      setoran: {
-        orderBy: { tanggal: 'desc' },
-        take: 30,
-        include: {
-          petugas: { select: { nama: true } },
-          items: { include: { kategori: { select: { nama: true } } } },
+  const [activePeriode, nasabah] = await Promise.all([
+    ensureActivePeriode(),
+    prisma.nasabah.findUnique({
+      where: { id },
+      include: {
+        user: { select: { username: true, email: true, emailVerifiedAt: true, aktif: true } },
+        setoran: {
+          orderBy: { tanggal: 'desc' },
+          take: 30,
+          include: {
+            petugas: { select: { nama: true } },
+            items: { include: { kategori: { select: { nama: true } } } },
+          },
+        },
+        penarikan: {
+          orderBy: { tanggal: 'desc' },
+          take: 30,
+          include: { petugas: { select: { nama: true } } },
+        },
+        ringkasanPeriode: {
+          orderBy: { periodeId: 'desc' },
+          include: {
+            periode: { select: { nama: true, kode: true, tanggalMulai: true, tanggalSelesai: true } },
+          },
         },
       },
-      penarikan: {
-        orderBy: { tanggal: 'desc' },
-        take: 30,
-        include: { petugas: { select: { nama: true } } },
-      },
-    },
-  });
+    }),
+  ]);
 
   if (!nasabah) notFound();
 
@@ -119,7 +129,9 @@ export default async function NasabahDetailPage({
         <Card>
           <CardContent className="flex items-center justify-between pt-5">
             <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Total Sampah (Kg)</div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">
+                Sampah ({activePeriode.nama})
+              </div>
               <div className="mt-1 text-2xl font-extrabold text-slate-900">
                 {formatAngka(nasabah.totalSampahKg, 2)} Kg
               </div>
@@ -132,7 +144,9 @@ export default async function NasabahDetailPage({
         <Card>
           <CardContent className="flex items-center justify-between pt-5">
             <div>
-              <div className="text-xs font-bold uppercase text-muted-foreground">Total Item (Buah)</div>
+              <div className="text-xs font-bold uppercase text-muted-foreground">
+                Buah ({activePeriode.nama})
+              </div>
               <div className="mt-1 text-2xl font-extrabold text-slate-900">
                 {formatAngka(nasabah.totalSampahUnit, 1)} Buah
               </div>
@@ -159,6 +173,58 @@ export default async function NasabahDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {/* Arsip Capaian per Periode (jika pernah tutup periode) */}
+      {nasabah.ringkasanPeriode.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CalendarRange className="h-4 w-4 text-emerald-700" />
+              Arsip Capaian Periode Sebelumnya
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table wrapperLabel="Arsip periode warga">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Periode</TableHead>
+                  <TableHead>Total Setoran</TableHead>
+                  <TableHead>Nilai Setor</TableHead>
+                  <TableHead>Penarikan</TableHead>
+                  <TableHead>Saldo Akhir (Dibawa)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {nasabah.ringkasanPeriode.map((rp) => (
+                  <TableRow key={rp.id}>
+                    <TableCell className="font-semibold">
+                      {rp.periode.nama}{' '}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        ({rp.periode.kode})
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-xs font-semibold">
+                      {formatAngka(rp.totalSampahKg, 2)} Kg
+                      {rp.totalSampahUnit > 0
+                        ? ` + ${formatAngka(rp.totalSampahUnit, 1)} Buah`
+                        : ''}
+                    </TableCell>
+                    <TableCell className="text-xs font-semibold text-sky-700">
+                      {formatRupiah(rp.totalNilaiSetor)}
+                    </TableCell>
+                    <TableCell className="text-xs text-rose-700">
+                      {formatRupiah(rp.totalPenarikan)}
+                    </TableCell>
+                    <TableCell className="font-bold text-emerald-700">
+                      {formatRupiah(rp.saldoAkhir)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tabs Riwayat */}
       <Tabs defaultValue="setoran">

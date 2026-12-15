@@ -85,7 +85,7 @@ export default function LoginPage() {
               Masuk ke Si Pandu
             </CardTitle>
             <CardDescription className="text-sm text-slate-600">
-              Portal Terpadu Admin PKK, Petugas Timbang, &amp; Warga Nasabah
+              Portal Terpadu Admin, Petugas Timbang, &amp; Warga Nasabah
             </CardDescription>
           </div>
         </CardHeader>

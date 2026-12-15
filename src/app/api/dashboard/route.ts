@@ -3,6 +3,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { apiOk, handleApiError } from '@/lib/api-response';
+import { ensureActivePeriode } from '@/lib/periode';
 import { requireRole } from '@/lib/rbac';
 
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ export async function GET() {
   if (error) return error;
 
   try {
+    const activePeriode = await ensureActivePeriode();
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -31,11 +33,11 @@ export async function GET() {
       }),
       prisma.setoran.aggregate({
         _sum: { totalRupiah: true },
-        where: { status: 'AKTIF', tanggal: { gte: startOfMonth } },
+        where: { status: 'AKTIF', periodeId: activePeriode.id, tanggal: { gte: startOfMonth } },
       }),
       prisma.penjualanPengepul.aggregate({
         _sum: { totalPendapatan: true },
-        where: { tanggal: { gte: startOfMonth } },
+        where: { periodeId: activePeriode.id, tanggal: { gte: startOfMonth } },
       }),
       prisma.$queryRaw<{ tanggal: string; totalKg: number; totalNilai: number }[]>`
         SELECT
@@ -43,7 +45,7 @@ export async function GET() {
           CAST(COALESCE(SUM(total_kg), 0) AS DOUBLE PRECISION) AS "totalKg",
           CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
         FROM setorans
-        WHERE status = 'AKTIF' AND tanggal >= NOW() - INTERVAL '7 days'
+        WHERE status = 'AKTIF' AND periode_id = ${activePeriode.id} AND tanggal >= NOW() - INTERVAL '7 days'
         GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
         ORDER BY tanggal ASC
       `,
@@ -54,14 +56,14 @@ export async function GET() {
         FROM setoran_items si
         JOIN setorans s ON si.setoran_id = s.id
         JOIN kategori_sampahs ks ON si.kategori_id = ks.id
-        WHERE s.status = 'AKTIF' AND LOWER(si.satuan) = 'kg'
+        WHERE s.status = 'AKTIF' AND s.periode_id = ${activePeriode.id} AND LOWER(si.satuan) = 'kg'
         GROUP BY ks.kategori
         ORDER BY "totalKg" DESC
         LIMIT 6
       `,
       prisma.setoran.findMany({
         take: 5,
-        where: { status: 'AKTIF' },
+        where: { status: 'AKTIF', periodeId: activePeriode.id },
         orderBy: { tanggal: 'desc' },
         include: {
           nasabah: { select: { nama: true, kodeNasabah: true } },
@@ -71,6 +73,7 @@ export async function GET() {
     ]);
 
     return apiOk({
+      activePeriode,
       metrik: {
         totalNasabah,
         totalSampahKg: aggNasabah._sum.totalSampahKg ?? 0,

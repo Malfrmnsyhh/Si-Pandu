@@ -15,9 +15,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Si Pandu — Sistem Bank Sampah & Tabungan Kas PKK',
+  title: 'Si Pandu — Sistem Informasi Bank Sampah',
   description:
-    'Sistem Informasi Pengelolaan Bank Sampah, Buku Tabungan Warga, dan Pembukuan Kas PKK',
+    'Sistem Informasi Pengelolaan Bank Sampah, Buku Tabungan Warga, dan Pembukuan Kas',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

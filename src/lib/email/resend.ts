@@ -10,7 +10,7 @@ export async function sendViaResend(payload: EmailPayload): Promise<EmailSendRes
     throw new Error('RESEND_API_KEY belum dikonfigurasi pada environment variables');
   }
 
-  const from = process.env.EMAIL_FROM || 'Si Pandu PKK <onboarding@resend.dev>';
+  const from = process.env.EMAIL_FROM || 'Si Pandu <onboarding@resend.dev>';
   const resend = new Resend(apiKey);
 
   const { data, error } = await resend.emails.send({

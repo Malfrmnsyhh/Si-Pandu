@@ -73,7 +73,7 @@ export default function LandingHero({
           {/* Mobile Eyebrow Pill */}
           <StaggerItem distance={14} className="md:hidden">
             <div className="inline-flex items-center rounded-full border border-light-green-700 bg-tea-green-800 px-3.5 py-1 text-[11px] font-bold tracking-wide text-light-green-100">
-              BANK SAMPAH &amp; KAS PKK • STANDAR BSI
+              BANK SAMPAH &amp; KAS WARGA • STANDAR BSI
             </div>
           </StaggerItem>
 
@@ -261,7 +261,7 @@ export default function LandingHero({
 
                     <div className="mt-6 flex items-center justify-between border-t border-white/15 pt-3 text-xs">
                       <span className="font-semibold text-white">{displayMemberLine}</span>
-                      <span className="font-medium text-brand-emerald-900">RT 02 / RW 05</span>
+                      <span className="font-medium text-brand-emerald-900">RT 02 / RW 03</span>
                     </div>
                   </div>
                 </FloatingElement>

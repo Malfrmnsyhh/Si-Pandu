@@ -107,7 +107,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
               ...r,
               kategoriId: katId,
               jumlah: item ? String(item.stokTersedia) : '',
-              hargaJual: item ? String(item.hargaJualEst || item.hargaBeli) : '',
+              hargaJual: item ? String(item.hargaBeli) : '',
             }
           : r
       )
@@ -179,7 +179,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
       <Card>
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
           <div>
-            <CardTitle>Stok Sampah Siap Jual (Gudang PKK)</CardTitle>
+            <CardTitle>Stok Sampah Siap Jual (Gudang)</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
               Stok bertambah otomatis dari setoran warga dan berkurang saat dijual ke pengepul/BSI.
             </p>
@@ -203,9 +203,8 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
                   <TableHead>Kode</TableHead>
                   <TableHead>Jenis Sampah</TableHead>
                   <TableHead>Stok Tersedia</TableHead>
-                  <TableHead>Harga Beli Warga</TableHead>
-                  <TableHead>Est. Harga Pengepul</TableHead>
-                  <TableHead>Est. Nilai Jual</TableHead>
+                  <TableHead>Harga Standar (BSI)</TableHead>
+                  <TableHead>Nilai Stok</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -221,14 +220,11 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
                         {formatAngka(s.stokTersedia, 2)} {s.satuan}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-xs">
+                    <TableCell className="text-xs font-semibold text-emerald-700">
                       {formatRupiah(s.hargaBeli)}/{s.satuan}
                     </TableCell>
-                    <TableCell className="text-xs font-semibold text-emerald-700">
-                      {formatRupiah(s.hargaJualEst)}/{s.satuan}
-                    </TableCell>
                     <TableCell className="font-bold text-slate-900">
-                      {formatRupiah(hitungSubtotalRupiah(s.stokTersedia, s.hargaJualEst))}
+                      {formatRupiah(hitungSubtotalRupiah(s.stokTersedia, s.hargaBeli))}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -308,7 +304,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
           <DialogHeader>
             <DialogTitle>Catat Penjualan Sampah ke Pengepul / BSI</DialogTitle>
             <DialogDescription>
-              Stok gudang akan dikurangi secara atomik dan hasil penjualan dicatat sebagai Kas Masuk PKK.
+              Stok gudang akan dikurangi secara atomik dan hasil penjualan dicatat sebagai Kas Masuk.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -420,7 +416,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
 
             <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-4">
               <span className="text-xs font-bold uppercase text-emerald-800">
-                Total Kas Masuk PKK:
+                Total Kas Masuk:
               </span>
               <span className="text-2xl font-extrabold text-emerald-700">
                 {formatRupiah(totalPendapatan)}

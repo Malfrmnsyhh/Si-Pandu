@@ -283,7 +283,7 @@ export default function RegisterPage() {
                   <Label htmlFor="reg-rt">RT</Label>
                   <Input
                     id="reg-rt"
-                    placeholder="01"
+                    placeholder="02"
                     value={rt}
                     onChange={(e) => setRt(e.target.value)}
                   />
@@ -292,7 +292,7 @@ export default function RegisterPage() {
                   <Label htmlFor="reg-rw">RW</Label>
                   <Input
                     id="reg-rw"
-                    placeholder="05"
+                    placeholder="03"
                     value={rw}
                     onChange={(e) => setRw(e.target.value)}
                   />

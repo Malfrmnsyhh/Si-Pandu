@@ -385,7 +385,7 @@ export default function NasabahManager({ nasabahList, role, offset }: Props) {
 
       {/* Desktop Table View (>= md) */}
       <div className="hidden md:block">
-      <Table wrapperLabel="Daftar warga nasabah PKK">
+      <Table wrapperLabel="Daftar warga nasabah">
         <TableHeader>
           <TableRow>
             <TableHead className="w-12">No</TableHead>
@@ -567,11 +567,11 @@ export default function NasabahManager({ nasabahList, role, offset }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="n-rt">RT</Label>
-                <Input id="n-rt" value={rt} onChange={(e) => setRt(e.target.value)} placeholder="03" />
+                <Input id="n-rt" value={rt} onChange={(e) => setRt(e.target.value)} placeholder="02" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="n-rw">RW</Label>
-                <Input id="n-rw" value={rw} onChange={(e) => setRw(e.target.value)} placeholder="05" />
+                <Input id="n-rw" value={rw} onChange={(e) => setRw(e.target.value)} placeholder="03" />
               </div>
             </div>
 

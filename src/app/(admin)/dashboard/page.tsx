@@ -2,19 +2,10 @@
 // Halaman Dashboard Utama v2 — Server Component (Tailwind + shadcn/ui)
 
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Clock,
-  Coins,
-  PiggyBank,
-  PlusCircle,
-  Recycle,
-  Scale,
-  Truck,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { ArrowRight, CalendarRange, Clock, Coins, PiggyBank, Recycle, Scale, Truck, Users } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { ensureActivePeriode } from '@/lib/periode';
+import { getSessionUser } from '@/lib/rbac';
 import { formatAngka, formatRupiah, formatTanggalPendek } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +23,7 @@ import DashboardCharts from '@/components/DashboardCharts';
 export const dynamic = 'force-dynamic';
 
 async function getDashboardData() {
+  const activePeriode = await ensureActivePeriode();
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -51,15 +43,15 @@ async function getDashboardData() {
     }),
     prisma.setoran.aggregate({
       _sum: { totalRupiah: true },
-      where: { status: 'AKTIF', tanggal: { gte: startOfMonth } },
+      where: { status: 'AKTIF', periodeId: activePeriode.id, tanggal: { gte: startOfMonth } },
     }),
     prisma.penjualanPengepul.aggregate({
       _sum: { totalPendapatan: true },
-      where: { tanggal: { gte: startOfMonth } },
+      where: { periodeId: activePeriode.id, tanggal: { gte: startOfMonth } },
     }),
     prisma.setoran.findMany({
       take: 5,
-      where: { status: 'AKTIF' },
+      where: { status: 'AKTIF', periodeId: activePeriode.id },
       orderBy: { tanggal: 'desc' },
       include: {
         nasabah: { select: { nama: true, kodeNasabah: true } },
@@ -72,7 +64,7 @@ async function getDashboardData() {
         CAST(COALESCE(SUM(total_kg), 0) AS DOUBLE PRECISION) AS "totalKg",
         CAST(COALESCE(SUM(total_rupiah), 0) AS DOUBLE PRECISION) AS "totalNilai"
       FROM setorans
-      WHERE status = 'AKTIF' AND tanggal >= NOW() - INTERVAL '7 days'
+      WHERE status = 'AKTIF' AND periode_id = ${activePeriode.id} AND tanggal >= NOW() - INTERVAL '7 days'
       GROUP BY TO_CHAR((tanggal AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD')
       ORDER BY tanggal ASC
     `,
@@ -83,7 +75,7 @@ async function getDashboardData() {
       FROM setoran_items si
       JOIN setorans s ON si.setoran_id = s.id
       JOIN kategori_sampahs ks ON si.kategori_id = ks.id
-      WHERE s.status = 'AKTIF' AND LOWER(si.satuan) = 'kg'
+      WHERE s.status = 'AKTIF' AND s.periode_id = ${activePeriode.id} AND LOWER(si.satuan) = 'kg'
       GROUP BY ks.kategori
       ORDER BY "totalKg" DESC
       LIMIT 6
@@ -91,6 +83,7 @@ async function getDashboardData() {
   ]);
 
   return {
+    activePeriode,
     totalNasabah,
     totalSampahKg: aggNasabah._sum.totalSampahKg ?? 0,
     totalSampahUnit: aggNasabah._sum.totalSampahUnit ?? 0,
@@ -111,11 +104,11 @@ async function getDashboardData() {
 }
 
 export default async function DashboardPage() {
-  const data = await getDashboardData();
+  const [user, data] = await Promise.all([getSessionUser(), getDashboardData()]);
 
   const kpiCards = [
     {
-      label: 'Total Sampah Terkumpul',
+      label: `Sampah Terkumpul (${data.activePeriode.nama})`,
       value: `${formatAngka(data.totalSampahKg, 1)} Kg`,
       sub:
         data.totalSampahUnit > 0
@@ -157,28 +150,25 @@ export default async function DashboardPage() {
           </div>
           <div>
             <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              Selamat Datang di Portal Si Pandu PKK!
+              Selamat Datang di Portal Si Pandu!
             </h1>
             <p className="text-sm text-slate-600">
               {data.totalNasabah === 0
                 ? 'Mulai dengan mendaftarkan warga dan mencatat setoran sampah pertama.'
-                : `${data.totalNasabah} warga aktif terdaftar dengan total ${formatAngka(data.totalSampahKg, 1)} Kg sampah terkumpul.`}
+                : `${data.totalNasabah} warga aktif terdaftar dengan total ${formatAngka(data.totalSampahKg, 1)} Kg sampah terkumpul (${data.activePeriode.nama}).`}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href="/nasabah">
-              <UserPlus className="h-4 w-4 text-emerald-700" />
-              <span>Kelola Warga</span>
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/setor?baru=1">
-              <PlusCircle className="h-4 w-4" />
-              <span>Input Setor Sampah</span>
-            </Link>
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success" className="gap-1.5 px-3 py-1">
+            <CalendarRange className="h-3.5 w-3.5" />
+            <span>{data.activePeriode.nama}</span>
+          </Badge>
+          {user?.role === 'ADMIN' && (
+            <Button asChild size="sm" variant="outline">
+              <Link href="/periode">Kelola Periode</Link>
+            </Button>
+          )}
         </div>
       </div>
 

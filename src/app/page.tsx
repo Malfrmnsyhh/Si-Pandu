@@ -120,7 +120,7 @@ export default async function LandingPage() {
             totalUnit={data.totalUnit}
           />
 
-          {/* 6. Daftar Harga Populer BSI (Live DB) & Jadwal Pos PKK */}
+          {/* 6. Daftar Harga Populer BSI (Live DB) & Jadwal Pos Bank Sampah */}
           <section id="daftar-harga" className="scroll-mt-20 bg-tea-green-900 py-16 sm:py-24">
             <span id="katalog" className="sr-only" />
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -129,7 +129,7 @@ export default async function LandingPage() {
                   Daftar Harga &amp; Operasional
                 </span>
                 <h2 className="text-2xl font-extrabold tracking-tight text-baltic-blue-100 sm:text-4xl">
-                  Daftar Harga Populer BSI &amp; Jadwal Pos PKK
+                  Daftar Harga Populer BSI &amp; Jadwal Pos Bank Sampah
                 </h2>
               </FadeIn>
 
@@ -139,7 +139,7 @@ export default async function LandingPage() {
                   <PublicKatalogShowcase items={data.katalog} />
                 </div>
 
-                {/* Right: Jadwal Penimbangan & Lokasi Sekretariat PKK */}
+                {/* Right: Jadwal Penimbangan & Lokasi Sekretariat */}
                 <FadeIn
                   direction="up"
                   distance={18}
@@ -151,11 +151,11 @@ export default async function LandingPage() {
                     className="rounded-3xl border border-baltic-blue-900 bg-white p-6 shadow-sm"
                   >
                     <span className="inline-flex rounded-full bg-tea-green-800 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-light-green-100">
-                      OPERASIONAL POS PKK
+                      OPERASIONAL POS BANK SAMPAH
                     </span>
 
                     <h3 className="mt-4 text-xl font-extrabold leading-snug text-baltic-blue-100">
-                      Jadwal Penimbangan &amp; Lokasi Sekretariat PKK
+                      Jadwal Penimbangan &amp; Lokasi Sekretariat
                     </h3>
 
                     <div className="mt-5 space-y-3.5">
@@ -164,7 +164,7 @@ export default async function LandingPage() {
                           Hari &amp; Jam Operasional
                         </div>
                         <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
-                          Setiap Sabtu &amp; Minggu • 08.00 – 11.30 WIB
+                          Setiap Rabu • 08.00 – 11.30 WIB
                         </div>
                         <div className="mt-1 text-xs text-baltic-blue-300">
                           Melayani setor sampah terpilah &amp; pencairan tunai fisik.
@@ -176,23 +176,23 @@ export default async function LandingPage() {
                           Lokasi Pos Bank Sampah
                         </div>
                         <div className="mt-1 text-sm font-extrabold text-baltic-blue-100">
-                          Balai Warga / Sekretariat PKK RW 05
+                          Bank Sampah Rukun Jaya RT 02 RW 03 Jambangan
                         </div>
                         <div className="mt-1 text-xs leading-relaxed text-baltic-blue-300">
-                          Jl. Melati Indah No. 12, Kel. Sukamaju, Surabaya (Samping Taman Warga)
+                          Jl. Jambangan Sawah No 15, Surabaya, Jawa Timur 60232
                         </div>
                       </div>
                     </div>
 
                     <p className="mt-4 text-xs leading-relaxed text-baltic-blue-300">
-                      Pencairan saldo dilakukan tunai langsung di sekretariat PKK tanpa potongan
+                      Pencairan saldo dilakukan tunai langsung di sekretariat bank sampah tanpa potongan
                       biaya admin maupun payment gateway.
                     </p>
 
                     <TapScale className="mt-5">
                       <Button asChild variant="pillPrimary" size="pill" className="w-full">
                         <a
-                          href="https://wa.me/6281234567890?text=Halo%20Pengurus%20Bank%20Sampah%20Si%20Pandu%20PKK"
+                          href="https://wa.me/6285163223304?text=Halo%20Pengurus%20Bank%20Sampah%20Si%20Pandu"
                           target="_blank"
                           rel="noopener noreferrer"
                         >

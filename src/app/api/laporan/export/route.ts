@@ -19,6 +19,13 @@ export async function GET(request: NextRequest) {
     const tipe = (searchParams.get('tipe') || 'setor').toLowerCase();
     const format = (searchParams.get('format') || 'xlsx').toLowerCase();
     const q = searchParams.get('q')?.trim() || '';
+    const periodeParam = searchParams.get('periodeId') || '';
+    const parsedPeriodeId =
+      periodeParam && periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
+    const periodeFilter =
+      Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0
+        ? { periodeId: parsedPeriodeId }
+        : {};
     const range = parseWibDateRange(searchParams.get('from'), searchParams.get('to'));
 
     if (!['setor', 'penarikan', 'penjualan'].includes(tipe)) {
@@ -37,12 +44,13 @@ export async function GET(request: NextRequest) {
     let headers: string[] = [];
     let rows: Array<Array<unknown>> = [];
     let sheetName = 'Laporan';
-    let title = 'Laporan Si Pandu PKK';
+    let title = 'Laporan Si Pandu';
     let filePrefix = 'Laporan_SiPandu';
 
     if (tipe === 'setor') {
       const setorans = await prisma.setoran.findMany({
         where: {
+          ...periodeFilter,
           ...(range ? { tanggal: range } : {}),
           ...(q
             ? {
@@ -63,7 +71,7 @@ export async function GET(request: NextRequest) {
       });
 
       sheetName = 'Setoran Sampah';
-      title = `Laporan Setoran Sampah Si Pandu PKK (${todayKey})`;
+      title = `Laporan Setoran Sampah Si Pandu (${todayKey})`;
       filePrefix = 'Laporan_Setoran_SiPandu';
       headers = [
         'No',
@@ -107,7 +115,10 @@ export async function GET(request: NextRequest) {
       }
     } else if (tipe === 'penarikan') {
       const list = await prisma.penarikan.findMany({
-        where: range ? { tanggal: range } : {},
+        where: {
+          ...periodeFilter,
+          ...(range ? { tanggal: range } : {}),
+        },
         orderBy: { tanggal: 'desc' },
         take: 5000,
         include: {
@@ -117,7 +128,7 @@ export async function GET(request: NextRequest) {
       });
 
       sheetName = 'Penarikan Saldo';
-      title = `Laporan Penarikan Saldo Warga Si Pandu PKK (${todayKey})`;
+      title = `Laporan Penarikan Saldo Warga Si Pandu (${todayKey})`;
       filePrefix = 'Laporan_Penarikan_SiPandu';
       headers = [
         'No',
@@ -143,7 +154,10 @@ export async function GET(request: NextRequest) {
       ]);
     } else {
       const list = await prisma.penjualanPengepul.findMany({
-        where: range ? { tanggal: range } : {},
+        where: {
+          ...periodeFilter,
+          ...(range ? { tanggal: range } : {}),
+        },
         orderBy: { tanggal: 'desc' },
         take: 5000,
         include: {

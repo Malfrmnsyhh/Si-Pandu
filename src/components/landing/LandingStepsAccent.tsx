@@ -27,12 +27,12 @@ const STEPS = [
   {
     num: '01',
     title: 'Daftar & Pilah Sampah',
-    desc: 'Buat akun warga atau daftar lewat petugas PKK, lalu pilah sampah bersih sesuai kategori.',
+    desc: 'Buat akun warga atau daftar lewat petugas, lalu pilah sampah bersih sesuai kategori.',
   },
   {
     num: '02',
     title: 'Timbang & Terima 1 Nota',
-    desc: 'Bawa ke pos penimbangan PKK; petugas mencatat semua item dan mencetak struk resmi.',
+    desc: 'Bawa ke pos penimbangan; petugas mencatat semua item dan mencetak struk resmi.',
   },
   {
     num: '03',
@@ -82,7 +82,7 @@ export default function LandingStepsAccent({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex rounded-full bg-baltic-blue-200 px-3.5 py-1.5 text-xs font-bold text-light-green-500">
-                Tabungan Warga PKK
+                Tabungan Warga
               </span>
               <span className="font-mono text-xs font-semibold text-baltic-blue-800">
                 W-001 • Aktif

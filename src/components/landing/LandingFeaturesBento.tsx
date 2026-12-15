@@ -19,7 +19,7 @@ export default function LandingFeaturesBento({ katalogCount }: LandingFeaturesBe
               Fitur Utama
             </span>
             <p className="text-sm font-medium text-baltic-blue-300">
-              Semua yang dibutuhkan warga &amp; pengurus PKK.
+              Semua yang dibutuhkan warga &amp; pengurus bank sampah.
             </p>
           </div>
 

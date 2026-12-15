@@ -42,7 +42,7 @@ export default function LandingCtaFooter({
                   Siap Ubah Sampah Rumah Tangga Jadi Tabungan?
                 </h2>
                 <p className="text-sm leading-relaxed text-baltic-blue-900 sm:text-base">
-                  Bergabung bersama warga PKK RW 05. Pendaftaran gratis, pembukuan atomik, dan saldo
+                  Bergabung bersama warga RT 02 RW 03. Pendaftaran gratis, pembukuan atomik, dan saldo
                   mudah dipantau langsung dari HP Anda.
                 </p>
               </div>
@@ -83,7 +83,7 @@ export default function LandingCtaFooter({
             <div className="space-y-3">
               <SiPanduLogo variant="full" size="md" />
               <p className="text-xs leading-relaxed text-baltic-blue-300">
-                Simpanan Terpadu — Sistem Informasi Bank Sampah &amp; Tabungan Kas Warga PKK yang
+                Simpanan Terpadu — Sistem Informasi Bank Sampah &amp; Tabungan Kas Warga yang
                 transparan, atomik, dan ramah warga.
               </p>
             </div>
@@ -109,7 +109,7 @@ export default function LandingCtaFooter({
                 </li>
                 <li>
                   <a href="#jadwal" className="hover:text-baltic-blue-100 hover:underline">
-                    Jadwal &amp; Lokasi PKK
+                    Jadwal &amp; Lokasi Pos
                   </a>
                 </li>
               </ul>
@@ -144,19 +144,19 @@ export default function LandingCtaFooter({
 
             {/* Col 4: Kontak Sekretariat */}
             <div>
-              <h3 className="text-sm font-bold text-baltic-blue-100">Kontak Sekretariat PKK</h3>
+              <h3 className="text-sm font-bold text-baltic-blue-100">Kontak Sekretariat</h3>
               <ul className="mt-3 space-y-2 text-xs font-medium text-baltic-blue-300">
-                <li>Balai Warga RW 05, Surabaya</li>
+                <li>Bank Sampah Rukun Jaya RT 02 RW 03 Jambangan</li>
                 <li>Sabtu – Minggu, 08.00–11.30 WIB</li>
-                <li>WhatsApp: +62 812-3456-7890</li>
-                <li>Email: pkk.rw05@sipandu.id</li>
+                <li>WhatsApp: +62 851-6322-3304 </li>
+                <li>Email: kontak@sipandu.id</li>
               </ul>
             </div>
           </div>
 
           {/* Bottom Copyright Bar */}
           <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-baltic-blue-900 pt-6 text-xs text-baltic-blue-500 sm:flex-row sm:items-center">
-            <p>© 2026 Si Pandu v2.0 — Simpanan Terpadu Bank Sampah &amp; Kas Warga PKK.</p>
+            <p>© 2026 Si Pandu v2.0 — Simpanan Terpadu Bank Sampah &amp; Kas Warga.</p>
             <p>Standar BSI Surabaya • Pembukuan Atomik &amp; Transparan</p>
           </div>
         </FadeIn>

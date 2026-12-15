@@ -66,7 +66,7 @@ export default function TopNavbar({
 
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-slate-900 sm:text-base">
-            Sistem Pengelolaan Bank Sampah PKK
+            Sistem Pengelolaan Bank Sampah
           </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <CalendarDays className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

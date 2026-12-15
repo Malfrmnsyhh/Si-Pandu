@@ -40,7 +40,7 @@ export async function buildExcelBuffer(params: {
   rows: Array<Array<unknown>>;
 }): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Si Pandu PKK v2.0';
+  workbook.creator = 'Si Pandu v2.0';
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet(params.sheetName.slice(0, 31));

@@ -30,11 +30,19 @@ export async function POST(
     const result = await prisma.$transaction(async (tx) => {
       const setoran = await tx.setoran.findUnique({
         where: { id },
-        include: { items: true, nasabah: true },
+        include: {
+          items: true,
+          nasabah: true,
+          periode: { select: { status: true, nama: true } },
+        },
       });
 
       if (!setoran) {
         return { kind: 'NOT_FOUND' as const };
+      }
+
+      if (setoran.periode?.status === 'DITUTUP') {
+        return { kind: 'CLOSED_PERIOD' as const, periodeNama: setoran.periode.nama };
       }
 
       if (setoran.status === 'DIBATALKAN') {
@@ -111,12 +119,18 @@ export async function POST(
     if (result.kind === 'NOT_FOUND') {
       return apiError('Nota setoran tidak ditemukan.', 404);
     }
+    if (result.kind === 'CLOSED_PERIOD') {
+      return apiError(
+        `Nota setoran berada pada ${result.periodeNama} yang sudah ditutup sehingga tidak dapat dibatalkan.`,
+        409
+      );
+    }
     if (result.kind === 'ALREADY_VOID') {
       return apiError('Nota setoran ini sudah dibatalkan sebelumnya.', 409);
     }
     if (result.kind === 'FORBIDDEN') {
       return apiError(
-        'Petugas hanya dapat membatalkan transaksi yang diinput sendiri pada hari yang sama. Hubungi Admin PKK.',
+        'Petugas hanya dapat membatalkan transaksi yang diinput sendiri pada hari yang sama. Hubungi Admin.',
         403
       );
     }

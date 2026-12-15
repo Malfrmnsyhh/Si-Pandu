@@ -7,6 +7,7 @@ import { MetodeSetor, Prisma, StatusTransaksi } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { apiError, apiOk, handleApiError, parsePagination } from '@/lib/api-response';
+import { ensureActivePeriode } from '@/lib/periode';
 import { requireRole } from '@/lib/rbac';
 import {
   generateKodeTransaksi,
@@ -36,9 +37,16 @@ export async function GET(request: NextRequest) {
     const from = searchParams.get('from') || searchParams.get('tanggal');
     const to = searchParams.get('to') || searchParams.get('tanggal');
     const statusParam = searchParams.get('status') || '';
+    const periodeParam = searchParams.get('periodeId') || '';
     const { page, limit, skip } = parsePagination(searchParams, 15, 100);
 
     const where: Prisma.SetoranWhereInput = {};
+    if (periodeParam && periodeParam !== 'all') {
+      const pId = Number.parseInt(periodeParam, 10);
+      if (Number.isSafeInteger(pId) && pId > 0) {
+        where.periodeId = pId;
+      }
+    }
     if (q) {
       where.OR = [
         { kodeNota: { contains: q, mode: 'insensitive' } },
@@ -136,11 +144,14 @@ export async function POST(request: NextRequest) {
     const kodeNota = generateKodeTransaksi('STR');
 
     const created = await prisma.$transaction(async (tx) => {
+      const activePeriode = await ensureActivePeriode(tx);
+
       const setoran = await tx.setoran.create({
         data: {
           kodeNota,
           nasabahId: nasabah.id,
           petugasId: user.id,
+          periodeId: activePeriode.id,
           metode: validated.metode as MetodeSetor,
           totalKg: Number(totalKg.toFixed(3)),
           totalUnit: Number(totalUnit.toFixed(3)),

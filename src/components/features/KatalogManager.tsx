@@ -42,7 +42,6 @@ export interface KatalogItem {
   kategori: string;
   nama: string;
   hargaBeli: number;
-  hargaJualEst: number;
   satuan: string;
   stokTersedia: number;
   deskripsi: string | null;
@@ -65,7 +64,6 @@ export default function KatalogManager({ items, role }: Props) {
   const [kategori, setKategori] = useState('');
   const [nama, setNama] = useState('');
   const [hargaBeli, setHargaBeli] = useState('');
-  const [hargaJualEst, setHargaJualEst] = useState('');
   const [satuan, setSatuan] = useState<'kg' | 'buah'>('kg');
   const [deskripsi, setDeskripsi] = useState('');
 
@@ -75,7 +73,6 @@ export default function KatalogManager({ items, role }: Props) {
     setKategori('');
     setNama('');
     setHargaBeli('');
-    setHargaJualEst('0');
     setSatuan('kg');
     setDeskripsi('');
     setOpenForm(true);
@@ -87,7 +84,6 @@ export default function KatalogManager({ items, role }: Props) {
     setKategori(k.kategori);
     setNama(k.nama);
     setHargaBeli(String(k.hargaBeli));
-    setHargaJualEst(String(k.hargaJualEst));
     setSatuan(k.satuan === 'buah' ? 'buah' : 'kg');
     setDeskripsi(k.deskripsi ?? '');
     setOpenForm(true);
@@ -104,7 +100,6 @@ export default function KatalogManager({ items, role }: Props) {
         kategori,
         nama,
         hargaBeli: Number.parseInt(hargaBeli, 10),
-        hargaJualEst: Number.parseInt(hargaJualEst || '0', 10) || 0,
         satuan,
         deskripsi,
       };
@@ -168,8 +163,7 @@ export default function KatalogManager({ items, role }: Props) {
             <TableHead>Kode</TableHead>
             <TableHead>Kategori</TableHead>
             <TableHead>Jenis Sampah</TableHead>
-            <TableHead>Harga Beli Warga</TableHead>
-            <TableHead>Est. Harga Pengepul</TableHead>
+            <TableHead>Harga Standar (BSI)</TableHead>
             <TableHead>Stok Gudang</TableHead>
             {isAdmin && <TableHead className="text-right">Aksi</TableHead>}
           </TableRow>
@@ -177,7 +171,7 @@ export default function KatalogManager({ items, role }: Props) {
         <TableBody>
           {items.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={isAdmin ? 8 : 7} className="py-10 text-center text-muted-foreground">
+              <TableCell colSpan={isAdmin ? 7 : 6} className="py-10 text-center text-muted-foreground">
                 Tidak ada jenis sampah yang cocok.
               </TableCell>
             </TableRow>
@@ -202,10 +196,6 @@ export default function KatalogManager({ items, role }: Props) {
                 </TableCell>
                 <TableCell>
                   <span className="font-bold text-emerald-700">{formatRupiah(k.hargaBeli)}</span>
-                  <span className="text-xs text-muted-foreground">/{k.satuan}</span>
-                </TableCell>
-                <TableCell>
-                  <span className="font-semibold text-slate-700">{formatRupiah(k.hargaJualEst)}</span>
                   <span className="text-xs text-muted-foreground">/{k.satuan}</span>
                 </TableCell>
                 <TableCell>
@@ -299,28 +289,16 @@ export default function KatalogManager({ items, role }: Props) {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="k-hb">Harga Beli Warga (Rp/{satuan}) *</Label>
-                <Input
-                  id="k-hb"
-                  type="number"
-                  min={1}
-                  value={hargaBeli}
-                  onChange={(e) => setHargaBeli(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="k-hj">Est. Harga Pengepul (Rp/{satuan})</Label>
-                <Input
-                  id="k-hj"
-                  type="number"
-                  min={0}
-                  value={hargaJualEst}
-                  onChange={(e) => setHargaJualEst(e.target.value)}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="k-hb">Harga Standar BSI (Rp/{satuan}) *</Label>
+              <Input
+                id="k-hb"
+                type="number"
+                min={1}
+                value={hargaBeli}
+                onChange={(e) => setHargaBeli(e.target.value)}
+                required
+              />
             </div>
 
             <div className="space-y-1.5">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Prisma, StatusTransaksi } from '@prisma/client';
 import { FileSpreadsheet, RotateCcw, Scale, Search } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { ensureActivePeriode } from '@/lib/periode';
 import { getSessionUser } from '@/lib/rbac';
 import { isSameWibDay, parseWibDateRange } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -24,22 +25,36 @@ export default async function SetorPage({
     from?: string;
     to?: string;
     status?: string;
+    periodeId?: string;
     page?: string;
     baru?: string;
     nasabahId?: string;
   }>;
 }) {
-  const user = await getSessionUser();
+  const [user, activePeriode, allPeriodes] = await Promise.all([
+    getSessionUser(),
+    ensureActivePeriode(),
+    prisma.periode.findMany({
+      orderBy: [{ tanggalMulai: 'desc' }, { id: 'desc' }],
+      select: { id: true, nama: true, status: true },
+    }),
+  ]);
   const params = await searchParams;
   const q = params.q?.trim() ?? '';
   const from = params.from ?? '';
   const to = params.to ?? '';
   const status = params.status ?? '';
+  const periodeParam = params.periodeId ?? String(activePeriode.id);
+  const parsedPeriodeId =
+    periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
   const rawPage = Number.parseInt(params.page ?? '1', 10);
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
   const limit = 15;
 
   const where: Prisma.SetoranWhereInput = {};
+  if (Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0) {
+    where.periodeId = parsedPeriodeId;
+  }
   if (q) {
     where.OR = [
       { kodeNota: { contains: q, mode: 'insensitive' } },
@@ -85,6 +100,7 @@ export default async function SetorPage({
   const exportQuery = new URLSearchParams({
     tipe: 'setor',
     format: 'xlsx',
+    ...(periodeParam ? { periodeId: periodeParam } : {}),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
     ...(q ? { q } : {}),
@@ -117,7 +133,7 @@ export default async function SetorPage({
         <CardContent className="pt-5">
           <search>
             <form method="GET" action="/setor" className="grid gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-3">
                 <label htmlFor="q-setor" className="mb-1.5 block text-xs font-bold text-slate-600">
                   Cari Nota / Warga
                 </label>
@@ -132,6 +148,24 @@ export default async function SetorPage({
                     className="pl-9"
                   />
                 </div>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="f-periode" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Periode
+                </label>
+                <select
+                  id="f-periode"
+                  name="periodeId"
+                  defaultValue={periodeParam}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="all">Semua Periode</option>
+                  {allPeriodes.map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.nama} ({p.status === 'AKTIF' ? 'Aktif' : 'Arsip'})
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="f-from" className="mb-1.5 block text-xs font-bold text-slate-600">
@@ -160,7 +194,7 @@ export default async function SetorPage({
                   <option value="DIBATALKAN">Dibatalkan</option>
                 </select>
               </div>
-              <div className="flex items-end gap-2 sm:col-span-2">
+              <div className="flex items-end gap-2 sm:col-span-1">
                 <Button type="submit" className="flex-1">
                   Filter
                 </Button>

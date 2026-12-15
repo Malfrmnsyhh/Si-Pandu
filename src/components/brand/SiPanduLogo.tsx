@@ -10,6 +10,8 @@ export type SiPanduLogoSize = 'sm' | 'md' | 'lg';
 export interface SiPanduLogoProps {
   variant?: SiPanduLogoVariant;
   showSubtitle?: boolean;
+  subtitle?: string;
+  onDark?: boolean;
   size?: SiPanduLogoSize;
   className?: string;
 }
@@ -38,15 +40,18 @@ const SIZE_MAP: Record<SiPanduLogoSize, { mark: string; wordmark: string; subtit
 export function SiPanduLogo({
   variant = 'full',
   showSubtitle = false,
+  subtitle,
+  onDark = false,
   size = 'md',
   className,
 }: SiPanduLogoProps) {
   const gradId = useId();
   const s = SIZE_MAP[size];
 
-  const wordmarkColor = variant === 'light' ? 'text-white' : 'text-baltic-blue-100';
-  const subtitleColor =
-    variant === 'light'
+  const wordmarkColor = variant === 'light' || onDark ? 'text-white' : 'text-baltic-blue-100';
+  const subtitleColor = onDark
+    ? 'text-emerald-200/80'
+    : variant === 'light'
       ? 'text-baltic-blue-800'
       : variant === 'dark'
         ? 'text-baltic-blue-300'
@@ -112,7 +117,7 @@ export function SiPanduLogo({
         </span>
         {showSubtitle && (
           <span className={cn('mt-0.5 font-semibold tracking-tight', s.subtitle, subtitleColor)}>
-            Bank Sampah &amp; Kas PKK
+            {subtitle ?? 'Bank Sampah Terpadu'}
           </span>
         )}
       </span>

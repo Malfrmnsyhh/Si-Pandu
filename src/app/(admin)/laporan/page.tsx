@@ -1,5 +1,5 @@
 // src/app/(admin)/laporan/page.tsx
-// Halaman Rekapitulasi Keuangan Kas PKK & Pusat Ekspor Excel (.xlsx) / CSV Aman (khusus ADMIN)
+// Halaman Rekapitulasi Keuangan Kas & Pusat Ekspor Excel (.xlsx) / CSV Aman (khusus ADMIN)
 
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { ensureActivePeriode } from '@/lib/periode';
 import { getSessionUser } from '@/lib/rbac';
 import { formatAngka, formatRupiah, parseWibDateRange } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -26,15 +27,31 @@ export const dynamic = 'force-dynamic';
 export default async function LaporanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; periodeId?: string }>;
 }) {
   const user = await getSessionUser();
   if (!user) redirect('/login');
   if (user.role !== 'ADMIN') redirect('/dashboard');
 
+  const [activePeriode, allPeriodes] = await Promise.all([
+    ensureActivePeriode(),
+    prisma.periode.findMany({
+      orderBy: [{ tanggalMulai: 'desc' }, { id: 'desc' }],
+      select: { id: true, kode: true, nama: true, status: true },
+    }),
+  ]);
+
   const params = await searchParams;
   const from = params.from ?? '';
   const to = params.to ?? '';
+  const periodeParam = params.periodeId ?? String(activePeriode.id);
+  const parsedPeriodeId =
+    periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
+  const periodeFilter =
+    Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0
+      ? { periodeId: parsedPeriodeId }
+      : {};
+
   const range = parseWibDateRange(from, to);
   const dateFilter = range ? { tanggal: range } : {};
 
@@ -43,22 +60,22 @@ export default async function LaporanPage({
       prisma.setoran.aggregate({
         _sum: { totalRupiah: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { status: 'AKTIF', metode: 'TABUNGAN', ...dateFilter },
+        where: { status: 'AKTIF', metode: 'TABUNGAN', ...periodeFilter, ...dateFilter },
       }),
       prisma.setoran.aggregate({
         _sum: { totalRupiah: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { status: 'AKTIF', metode: 'TUNAI', ...dateFilter },
+        where: { status: 'AKTIF', metode: 'TUNAI', ...periodeFilter, ...dateFilter },
       }),
       prisma.penarikan.aggregate({
         _sum: { nominal: true },
         _count: { id: true },
-        where: { status: 'AKTIF', ...dateFilter },
+        where: { status: 'AKTIF', ...periodeFilter, ...dateFilter },
       }),
       prisma.penjualanPengepul.aggregate({
         _sum: { totalPendapatan: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { ...dateFilter },
+        where: { ...periodeFilter, ...dateFilter },
       }),
       prisma.nasabah.aggregate({
         _sum: { saldo: true },
@@ -66,7 +83,7 @@ export default async function LaporanPage({
       }),
       prisma.kategoriSampah.findMany({
         where: { stokTersedia: { gt: 0 } },
-        select: { stokTersedia: true, hargaJualEst: true },
+        select: { stokTersedia: true, hargaBeli: true },
       }),
     ]);
 
@@ -76,7 +93,7 @@ export default async function LaporanPage({
   const totalKasKeluar = keluarTunai + keluarPenarikan;
   const arusKasBersih = kasMasuk - totalKasKeluar;
   const nilaiStok = stokGudang.reduce(
-    (acc, s) => acc + Math.round(s.stokTersedia * s.hargaJualEst),
+    (acc, s) => acc + Math.round(s.stokTersedia * s.hargaBeli),
     0
   );
 
@@ -84,6 +101,7 @@ export default async function LaporanPage({
     `/api/laporan/export?${new URLSearchParams({
       tipe,
       format,
+      ...(periodeParam ? { periodeId: periodeParam } : {}),
       ...(from ? { from } : {}),
       ...(to ? { to } : {}),
     }).toString()}`;
@@ -93,10 +111,10 @@ export default async function LaporanPage({
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
           <BarChart3 className="h-6 w-6 text-emerald-700" />
-          Laporan Keuangan Kas PKK &amp; Ekspor
+          Laporan Keuangan Kas &amp; Ekspor
         </h1>
         <p className="text-sm text-muted-foreground">
-          Rekap arus kas hulu–hilir Bank Sampah PKK serta unduh laporan Excel (.xlsx) dan CSV aman.
+          Rekap arus kas hulu–hilir Bank Sampah serta unduh laporan Excel (.xlsx) dan CSV aman.
         </p>
       </div>
 
@@ -105,19 +123,37 @@ export default async function LaporanPage({
         <CardContent className="pt-5">
           <search>
             <form method="GET" action="/laporan" className="grid gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-3">
+                <label htmlFor="lap-periode" className="mb-1.5 block text-xs font-bold text-slate-600">
+                  Periode Buku
+                </label>
+                <select
+                  id="lap-periode"
+                  name="periodeId"
+                  defaultValue={periodeParam}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="all">Semua Periode</option>
+                  {allPeriodes.map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.nama} ({p.status === 'AKTIF' ? 'Aktif' : 'Arsip'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-3">
                 <label htmlFor="lap-from" className="mb-1.5 block text-xs font-bold text-slate-600">
                   Dari Tanggal (WIB)
                 </label>
                 <Input id="lap-from" name="from" type="date" defaultValue={from} />
               </div>
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-3">
                 <label htmlFor="lap-to" className="mb-1.5 block text-xs font-bold text-slate-600">
                   Sampai Tanggal (WIB)
                 </label>
                 <Input id="lap-to" name="to" type="date" defaultValue={to} />
               </div>
-              <div className="flex items-end gap-2 sm:col-span-4">
+              <div className="flex items-end gap-2 sm:col-span-3">
                 <Button type="submit" className="flex-1">
                   Terapkan Periode
                 </Button>
@@ -228,7 +264,7 @@ export default async function LaporanPage({
               {
                 tipe: 'penjualan',
                 judul: 'Laporan Penjualan Pengepul',
-                desc: 'Rekap pemasukan kas PKK dari penjualan sampah ke pengepul / BSI.',
+                desc: 'Rekap pemasukan kas dari penjualan sampah ke pengepul / BSI.',
               },
             ].map((item) => (
               <div

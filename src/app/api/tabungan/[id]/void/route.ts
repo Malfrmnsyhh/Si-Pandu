@@ -27,8 +27,14 @@ export async function POST(
     const { alasanBatal } = SchemaVoidPenarikan.parse(body);
 
     const result = await prisma.$transaction(async (tx) => {
-      const penarikan = await tx.penarikan.findUnique({ where: { id } });
+      const penarikan = await tx.penarikan.findUnique({
+        where: { id },
+        include: { periode: { select: { status: true, nama: true } } },
+      });
       if (!penarikan) return { kind: 'NOT_FOUND' as const };
+      if (penarikan.periode?.status === 'DITUTUP') {
+        return { kind: 'CLOSED_PERIOD' as const, periodeNama: penarikan.periode.nama };
+      }
       if (penarikan.status === 'DIBATALKAN') return { kind: 'ALREADY_VOID' as const };
 
       const marked = await tx.penarikan.updateMany({
@@ -53,6 +59,12 @@ export async function POST(
 
     if (result.kind === 'NOT_FOUND') {
       return apiError('Data penarikan tidak ditemukan.', 404);
+    }
+    if (result.kind === 'CLOSED_PERIOD') {
+      return apiError(
+        `Transaksi penarikan berada pada ${result.periodeNama} yang sudah ditutup sehingga tidak dapat dibatalkan.`,
+        409
+      );
     }
     if (result.kind === 'ALREADY_VOID') {
       return apiError('Penarikan ini sudah dibatalkan sebelumnya.', 409);

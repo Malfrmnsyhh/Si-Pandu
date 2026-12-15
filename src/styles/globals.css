@@ -101,24 +101,26 @@
   }
 }
 
-/* Print Stylesheet terisolasi untuk Struk Bank Sampah (Thermal 58/80mm & A5) */
+/* Print Stylesheet terisolasi untuk Struk & Rekap Bank Sampah (Thermal 58/80mm, A5, A4) */
 @media print {
   @page {
     margin: 8mm;
   }
 
-  body * {
-    visibility: hidden !important;
+  body > *:not(#print-portal-root) {
+    display: none !important;
   }
 
-  #area-cetak-struk,
-  #area-cetak-struk * {
-    visibility: visible !important;
+  #print-portal-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
-  #area-cetak-struk {
-    position: fixed !important;
-    inset: 0 !important;
+  #print-portal-root .print-sheet {
+    position: static !important;
     margin: 0 auto !important;
     padding: 8px !important;
     width: 100% !important;
@@ -129,8 +131,12 @@
     border: none !important;
   }
 
-  #area-cetak-struk.print-a5 {
+  #print-portal-root .print-sheet.print-a5 {
     max-width: 148mm !important;
+  }
+
+  #print-portal-root .print-sheet.print-a4 {
+    max-width: 100% !important;
   }
 
   .no-print {

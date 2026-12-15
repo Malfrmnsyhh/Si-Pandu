@@ -8,19 +8,19 @@ const PURPOSE_META: Record<
   { subject: string; title: string; intro: string }
 > = {
   AKTIVASI: {
-    subject: 'Kode Verifikasi Aktivasi Akun — Si Pandu PKK',
+    subject: 'Kode Verifikasi Aktivasi Akun — Si Pandu',
     title: 'Aktivasi Akun Si Pandu',
     intro:
       'Gunakan kode verifikasi berikut untuk mengaktifkan dan memverifikasi alamat email akun Si Pandu Anda.',
   },
   RESET_PASSWORD: {
-    subject: 'Kode OTP Reset Kata Sandi — Si Pandu PKK',
+    subject: 'Kode OTP Reset Kata Sandi — Si Pandu',
     title: 'Reset Kata Sandi Si Pandu',
     intro:
       'Kami menerima permintaan pengaturan ulang kata sandi untuk akun Si Pandu Anda. Masukkan kode OTP berikut untuk melanjutkan.',
   },
   UBAH_EMAIL: {
-    subject: 'Kode Verifikasi Perubahan Email — Si Pandu PKK',
+    subject: 'Kode Verifikasi Perubahan Email — Si Pandu',
     title: 'Verifikasi Alamat Email Baru',
     intro:
       'Masukkan kode verifikasi berikut untuk mengonfirmasi perubahan alamat email pada akun Si Pandu Anda.',
@@ -47,7 +47,7 @@ export function buildOtpEmailTemplate(params: {
     'Jangan bagikan kode ini kepada siapa pun termasuk petugas.',
     '',
     'Salam hangat,',
-    'Pengurus Bank Sampah Si Pandu PKK',
+    'Pengurus Bank Sampah Si Pandu',
   ].join('\n');
 
   const html = `
@@ -60,7 +60,7 @@ export function buildOtpEmailTemplate(params: {
 <body style="margin:0;padding:24px;background-color:#f1f5f9;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
     <div style="background:linear-gradient(135deg,#065f46,#059669);padding:24px;text-align:center;color:#ffffff;">
-      <div style="font-size:20px;font-weight:700;letter-spacing:0.5px;">SI PANDU PKK</div>
+      <div style="font-size:20px;font-weight:700;letter-spacing:0.5px;">SI PANDU</div>
       <div style="font-size:13px;opacity:0.9;margin-top:4px;">Sistem Informasi Bank Sampah &amp; Tabungan Warga</div>
     </div>
     <div style="padding:28px 24px;">
@@ -79,7 +79,7 @@ export function buildOtpEmailTemplate(params: {
       </p>
     </div>
     <div style="background:#f8fafc;padding:14px 24px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;">
-      Bank Sampah Si Pandu — Simpanan Terpadu Warga PKK
+      Bank Sampah Si Pandu — Simpanan Terpadu Warga
     </div>
   </div>
 </body>

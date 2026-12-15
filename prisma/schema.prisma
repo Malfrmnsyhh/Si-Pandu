@@ -30,13 +30,18 @@ enum StatusTransaksi {
   DIBATALKAN
 }
 
+enum StatusPeriode {
+  AKTIF
+  DITUTUP
+}
+
 model User {
   id              Int       @id @default(autoincrement())
   username        String    @unique
   email           String?   @unique
   emailVerifiedAt DateTime? @map("email_verified_at")
   password        String
-  nama            String    @default("Admin PKK")
+  nama            String    @default("Admin Bank Sampah")
   role            Role      @default(PETUGAS)
   aktif           Boolean   @default(true)
   nasabahId       Int?      @unique @map("nasabah_id")
@@ -50,6 +55,7 @@ model User {
   penarikanDiproses   Penarikan[]         @relation("PenarikanPetugas")
   penarikanDibatalkan Penarikan[]         @relation("PenarikanDibatalkanOleh")
   penjualanDicatat    PenjualanPengepul[] @relation("PenjualanPetugas")
+  periodeDitutup      Periode[]           @relation("PeriodeDitutupOleh")
 
   @@index([role])
   @@map("users")
@@ -88,9 +94,10 @@ model Nasabah {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  user      User?
-  setoran   Setoran[]
-  penarikan Penarikan[]
+  user             User?
+  setoran          Setoran[]
+  penarikan        Penarikan[]
+  ringkasanPeriode RingkasanPeriodeNasabah[]
 
   @@index([aktif])
   @@map("nasabahs")
@@ -131,16 +138,19 @@ model Setoran {
   alasanBatal      String?         @map("alasan_batal")
   dibatalkanOlehId Int?            @map("dibatalkan_oleh_id")
   dibatalkanPada   DateTime?       @map("dibatalkan_pada")
+  periodeId        Int?            @map("periode_id")
   tanggal          DateTime        @default(now())
   createdAt        DateTime        @default(now()) @map("created_at")
 
   nasabah        Nasabah       @relation(fields: [nasabahId], references: [id], onDelete: Restrict)
   petugas        User          @relation("SetoranPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
   dibatalkanOleh User?         @relation("SetoranDibatalkanOleh", fields: [dibatalkanOlehId], references: [id], onDelete: SetNull)
+  periode        Periode?      @relation(fields: [periodeId], references: [id], onDelete: SetNull)
   items          SetoranItem[]
 
   @@index([nasabahId])
   @@index([petugasId])
+  @@index([periodeId])
   @@index([tanggal])
   @@index([status])
   @@map("setorans")
@@ -174,15 +184,18 @@ model Penarikan {
   alasanBatal      String?         @map("alasan_batal")
   dibatalkanOlehId Int?            @map("dibatalkan_oleh_id")
   dibatalkanPada   DateTime?       @map("dibatalkan_pada")
+  periodeId        Int?            @map("periode_id")
   tanggal          DateTime        @default(now())
   createdAt        DateTime        @default(now()) @map("created_at")
 
-  nasabah        Nasabah @relation(fields: [nasabahId], references: [id], onDelete: Restrict)
-  petugas        User    @relation("PenarikanPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
-  dibatalkanOleh User?   @relation("PenarikanDibatalkanOleh", fields: [dibatalkanOlehId], references: [id], onDelete: SetNull)
+  nasabah        Nasabah  @relation(fields: [nasabahId], references: [id], onDelete: Restrict)
+  petugas        User     @relation("PenarikanPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
+  dibatalkanOleh User?    @relation("PenarikanDibatalkanOleh", fields: [dibatalkanOlehId], references: [id], onDelete: SetNull)
+  periode        Periode? @relation(fields: [periodeId], references: [id], onDelete: SetNull)
 
   @@index([nasabahId])
   @@index([petugasId])
+  @@index([periodeId])
   @@index([tanggal])
   @@index([status])
   @@map("penarikan_saldos")
@@ -197,15 +210,64 @@ model PenjualanPengepul {
   totalUnit       Float    @default(0) @map("total_unit")
   totalPendapatan Int      @map("total_pendapatan")
   catatan         String?
+  periodeId       Int?     @map("periode_id")
   tanggal         DateTime @default(now())
   createdAt       DateTime @default(now()) @map("created_at")
 
   petugas User                    @relation("PenjualanPetugas", fields: [petugasId], references: [id], onDelete: Restrict)
+  periode Periode?                @relation(fields: [periodeId], references: [id], onDelete: SetNull)
   items   PenjualanPengepulItem[]
 
   @@index([petugasId])
+  @@index([periodeId])
   @@index([tanggal])
   @@map("penjualan_pengepuls")
+}
+
+model Periode {
+  id                  Int           @id @default(autoincrement())
+  kode                String        @unique
+  nama                String
+  tanggalMulai        DateTime      @default(now()) @map("tanggal_mulai")
+  tanggalSelesai      DateTime?     @map("tanggal_selesai")
+  status              StatusPeriode @default(AKTIF)
+  catatan             String?
+  totalKg             Float         @default(0) @map("total_kg")
+  totalUnit           Float         @default(0) @map("total_unit")
+  totalNilaiSetor     Int           @default(0) @map("total_nilai_setor")
+  totalPenarikan      Int           @default(0) @map("total_penarikan")
+  totalPenjualan      Int           @default(0) @map("total_penjualan")
+  totalSaldoCarryOver Int           @default(0) @map("total_saldo_carry_over")
+  ditutupOlehId       Int?          @map("ditutup_oleh_id")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  ditutupOleh      User?                     @relation("PeriodeDitutupOleh", fields: [ditutupOlehId], references: [id], onDelete: SetNull)
+  setorans         Setoran[]
+  penarikans       Penarikan[]
+  penjualans       PenjualanPengepul[]
+  ringkasanNasabah RingkasanPeriodeNasabah[]
+
+  @@index([status])
+  @@map("periodes")
+}
+
+model RingkasanPeriodeNasabah {
+  id              Int   @id @default(autoincrement())
+  periodeId       Int   @map("periode_id")
+  nasabahId       Int   @map("nasabah_id")
+  totalSampahKg   Float @default(0) @map("total_sampah_kg")
+  totalSampahUnit Float @default(0) @map("total_sampah_unit")
+  totalNilaiSetor Int   @default(0) @map("total_nilai_setor")
+  totalPenarikan  Int   @default(0) @map("total_penarikan")
+  saldoAkhir      Int   @default(0) @map("saldo_akhir")
+
+  periode Periode @relation(fields: [periodeId], references: [id], onDelete: Cascade)
+  nasabah Nasabah @relation(fields: [nasabahId], references: [id], onDelete: Cascade)
+
+  @@unique([periodeId, nasabahId])
+  @@index([nasabahId])
+  @@map("ringkasan_periode_nasabahs")
 }
 
 model PenjualanPengepulItem {

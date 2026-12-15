@@ -9,7 +9,7 @@ const TRUST_ITEMS = [
   'Pembukuan Atomik',
   'Struk Thermal 58/80mm',
   'Keamanan OTP Email',
-  'Kas PKK Transparan',
+  'Pembukuan Kas Transparan',
 ] as const;
 
 export default function LandingTrustStrip() {

@@ -56,7 +56,7 @@ export default async function KatalogPage({
           Master Katalog Harga &amp; Stok Sampah
         </h1>
         <p className="text-sm text-muted-foreground">
-          Referensi harga beli warga, estimasi harga jual pengepul/BSI, dan pemantauan stok terkumpul.
+          Referensi harga standar BSI (beli warga &amp; jual pengepul) dan pemantauan stok terkumpul.
         </p>
       </div>
 
@@ -64,7 +64,7 @@ export default async function KatalogPage({
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
         <div>
           <strong>Referensi Standar BSI (Bank Sampah Induk) Surabaya</strong> — menampilkan{' '}
-          <strong>{katalogList.length}</strong> jenis sampah. Harga hanya dapat diubah oleh Admin PKK.
+          <strong>{katalogList.length}</strong> jenis sampah. Harga hanya dapat diubah oleh Admin.
         </div>
       </div>
 
