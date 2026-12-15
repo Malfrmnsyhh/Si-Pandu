@@ -12,8 +12,6 @@ services:
     environment:
       NODE_ENV: production
       AUTH_TRUST_HOST: "true"
-      # Di server produksi, atur EMAIL_PROVIDER=smtp beserta SMTP_HOST/PORT/USER/PASS di .env
-      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s
