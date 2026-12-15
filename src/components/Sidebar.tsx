@@ -8,10 +8,10 @@ import { signOut } from 'next-auth/react';
 import type { Role } from '@prisma/client';
 import {
   BarChart3,
+  CalendarRange,
   LayoutDashboard,
   LogOut,
   PlusCircle,
-  Recycle,
   Scale,
   ShieldCheck,
   Tags,
@@ -19,6 +19,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { SiPanduLogo } from '@/components/brand/SiPanduLogo';
 import { cn } from '@/lib/utils';
 
 interface SidebarProps {
@@ -41,7 +42,8 @@ const menuItems: MenuItem[] = [
   { href: '/tabungan', label: 'Buku Tabungan', icon: Wallet },
   { href: '/katalog', label: 'Master Harga & Stok', icon: Tags },
   { href: '/penjualan', label: 'Jual ke Pengepul', icon: Truck },
-  { href: '/laporan', label: 'Laporan Kas PKK', icon: BarChart3, adminOnly: true },
+  { href: '/laporan', label: 'Laporan Kas', icon: BarChart3, adminOnly: true },
+  { href: '/periode', label: 'Periode & Tutup Buku', icon: CalendarRange, adminOnly: true },
   { href: '/pengguna', label: 'Kelola Petugas', icon: ShieldCheck, adminOnly: true },
 ];
 
@@ -52,14 +54,14 @@ export default function Sidebar({ role, nama, onNavigate }: SidebarProps) {
   return (
     <div className="flex h-full w-full flex-col bg-gradient-to-b from-emerald-950 via-emerald-900 to-emerald-800 text-white">
       {/* Brand */}
-      <div className="flex items-center gap-3 border-b border-white/15 px-5 py-5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-800 shadow-sm">
-          <Recycle className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <div className="min-w-0">
-          <div className="truncate text-lg font-extrabold tracking-tight text-white">SI PANDU</div>
-          <div className="truncate text-xs text-emerald-200/80">Bank Sampah PKK v2.0</div>
-        </div>
+      <div className="border-b border-white/15 px-5 py-5">
+        <SiPanduLogo
+          variant="full"
+          size="md"
+          showSubtitle
+          subtitle="Bank Sampah v2.0"
+          onDark
+        />
       </div>
 
       {/* Quick Action */}
@@ -108,7 +110,7 @@ export default function Sidebar({ role, nama, onNavigate }: SidebarProps) {
           <div className="min-w-0">
             <div className="truncate text-xs font-bold text-white">{nama}</div>
             <div className="text-[11px] text-emerald-200/80">
-              {role === 'ADMIN' ? 'Ketua PKK (Admin)' : 'Petugas Lapangan'}
+              {role === 'ADMIN' ? 'Pengelola (Admin)' : 'Petugas Lapangan'}
             </div>
           </div>
           <button

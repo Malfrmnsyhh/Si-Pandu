@@ -1,5 +1,5 @@
 // src/app/(admin)/nasabah/page.tsx
-// Halaman Data Warga / Nasabah PKK (Server Component + Pagination)
+// Halaman Data Warga / Nasabah (Server Component + Pagination)
 
 import Link from 'next/link';
 import { Prisma } from '@prisma/client';
@@ -60,7 +60,7 @@ export default async function NasabahPage({
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-slate-900">
           <Users className="h-6 w-6 text-emerald-700" />
-          Data Warga / Nasabah PKK
+          Data Warga / Nasabah
         </h1>
         <p className="text-sm text-muted-foreground">
           Kelola profil warga, akun portal mandiri, akumulasi sampah, dan pencairan saldo tabungan.

@@ -85,8 +85,8 @@ const demoNasabah = [
     kodeNasabah: 'W-001',
     nama: 'Ibu Siti Rahma',
     noHp: '081234567801',
-    rt: '01',
-    rw: '05',
+    rt: '02',
+    rw: '03',
     username: 'w-001',
     email: 'siti.rahma@example.com',
   },
@@ -95,7 +95,7 @@ const demoNasabah = [
     nama: 'Bapak Budi Santoso',
     noHp: '081234567802',
     rt: '02',
-    rw: '05',
+    rw: '03',
     username: 'w-002',
     email: 'budi.santoso@example.com',
   },
@@ -103,8 +103,8 @@ const demoNasabah = [
     kodeNasabah: 'W-003',
     nama: 'Ibu Dewi Lestari',
     noHp: '081234567803',
-    rt: '03',
-    rw: '05',
+    rt: '02',
+    rw: '03',
     username: 'w-003',
     email: 'dewi.lestari@example.com',
   },
@@ -113,7 +113,7 @@ const demoNasabah = [
 async function main() {
   console.log('🌱 Memulai seeder database Si Pandu v2.0...');
 
-  // 1. Akun Admin (Ketua PKK)
+  // 1. Akun Admin (Ketua Bank Sampah)
   const adminUsername = process.env.ADMIN_USERNAME || 'admin';
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
   const adminHash = await bcrypt.hash(adminPassword, 12);
@@ -126,7 +126,7 @@ async function main() {
       email: 'admin.pkk@example.com',
       emailVerifiedAt: new Date(),
       password: adminHash,
-      nama: 'Ketua PKK (Admin)',
+      nama: 'Ketua Bank Sampah',
       role: Role.ADMIN,
       aktif: true,
     },
@@ -197,6 +197,23 @@ async function main() {
     });
   }
   console.log('✅ 3 Nasabah contoh + akun portal warga siap (w-001 / w-002 / w-003, password default: warga123)');
+
+  // 5. Pastikan ada Periode aktif awal
+  const activePeriode = await prisma.periode.findFirst({ where: { status: 'AKTIF' } });
+  if (!activePeriode) {
+    const year = String(new Date().getFullYear());
+    await prisma.periode.upsert({
+      where: { kode: year },
+      update: { status: 'AKTIF' },
+      create: {
+        kode: year,
+        nama: `Periode ${year}`,
+        status: 'AKTIF',
+      },
+    });
+    console.log(`✅ Periode aktif awal siap (Periode ${year})`);
+  }
+
   console.log('\n🎉 Seeder Si Pandu v2.0 selesai!');
 }
 

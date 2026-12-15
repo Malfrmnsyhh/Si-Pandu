@@ -6,6 +6,7 @@ import { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { apiError, apiOk, handleApiError, parsePagination } from '@/lib/api-response';
+import { ensureActivePeriode } from '@/lib/periode';
 import { requireRole } from '@/lib/rbac';
 import {
   generateKodeTransaksi,
@@ -32,10 +33,18 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
+    const periodeParam = searchParams.get('periodeId') || '';
     const range = parseWibDateRange(searchParams.get('from'), searchParams.get('to'));
     const { page, limit, skip } = parsePagination(searchParams, 15, 100);
 
-    const where = range ? { tanggal: range } : {};
+    const parsedPeriodeId =
+      periodeParam && periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
+    const where = {
+      ...(range ? { tanggal: range } : {}),
+      ...(Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0
+        ? { periodeId: parsedPeriodeId }
+        : {}),
+    };
 
     const [penjualanList, total, stokTersedia] = await Promise.all([
       prisma.penjualanPengepul.findMany({
@@ -134,11 +143,14 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      const activePeriode = await ensureActivePeriode(tx);
+
       return tx.penjualanPengepul.create({
         data: {
           kodePenjualan,
           namaPengepul: validated.namaPengepul,
           petugasId: user.id,
+          periodeId: activePeriode.id,
           totalKg: Number(totalKg.toFixed(3)),
           totalUnit: Number(totalUnit.toFixed(3)),
           totalPendapatan,

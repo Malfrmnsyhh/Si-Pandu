@@ -120,6 +120,8 @@ function makeUid(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+const parseQty = (raw: string): number => Number.parseFloat(raw.replace(',', '.'));
+
 export default function SetorManager({
   setoranList,
   nasabahOptions,
@@ -176,7 +178,7 @@ export default function SetorManager({
     let totalRupiah = 0;
     for (const row of rows) {
       const kat = row.kategoriId ? katalogMap.get(row.kategoriId) : undefined;
-      const qty = Number.parseFloat(row.jumlah);
+      const qty = parseQty(row.jumlah);
       if (kat && Number.isFinite(qty) && qty > 0) {
         totalRupiah += hitungSubtotalRupiah(qty, kat.hargaBeli);
         if (isSatuanKg(kat.satuan)) totalKg += qty;
@@ -211,7 +213,7 @@ export default function SetorManager({
     const validItems = rows
       .map((r) => ({
         kategoriId: r.kategoriId ?? 0,
-        jumlah: Number.parseFloat(r.jumlah),
+        jumlah: parseQty(r.jumlah),
       }))
       .filter((i) => i.kategoriId > 0 && Number.isFinite(i.jumlah) && i.jumlah > 0);
 
@@ -610,7 +612,7 @@ export default function SetorManager({
               <div className="space-y-2">
                 {rows.map((row) => {
                   const kat = row.kategoriId ? katalogMap.get(row.kategoriId) : undefined;
-                  const qty = Number.parseFloat(row.jumlah);
+                  const qty = parseQty(row.jumlah);
                   const subtotal =
                     kat && Number.isFinite(qty) && qty > 0
                       ? hitungSubtotalRupiah(qty, kat.hargaBeli)
@@ -621,7 +623,7 @@ export default function SetorManager({
                       key={row.uid}
                       className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-12 sm:items-end"
                     >
-                      <div className="sm:col-span-6 space-y-1">
+                      <div className="sm:col-span-5 space-y-1">
                         <span className="text-[11px] font-bold text-slate-500">Jenis Sampah</span>
                         <Popover
                           open={openKatPickerUid === row.uid}
@@ -686,8 +688,8 @@ export default function SetorManager({
                         </span>
                         <Input
                           type="number"
-                          min="0.05"
-                          step={kat?.satuan === 'buah' ? '1' : '0.1'}
+                          min={kat?.satuan === 'buah' ? '1' : '0.01'}
+                          step={kat?.satuan === 'buah' ? '1' : 'any'}
                           placeholder="0"
                           className="bg-white"
                           value={row.jumlah}
@@ -695,9 +697,9 @@ export default function SetorManager({
                         />
                       </div>
 
-                      <div className="sm:col-span-2 space-y-1">
+                      <div className="sm:col-span-3 space-y-1">
                         <span className="text-[11px] font-bold text-slate-500">Subtotal</span>
-                        <div className="flex h-10 items-center rounded-lg border bg-white px-2.5 text-xs font-bold text-emerald-700">
+                        <div className="flex h-10 items-center whitespace-nowrap rounded-lg border bg-white px-2.5 text-xs font-bold text-emerald-700">
                           {formatRupiah(subtotal)}
                         </div>
                       </div>

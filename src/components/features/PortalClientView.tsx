@@ -2,8 +2,8 @@
 // src/components/features/PortalClientView.tsx
 // Tampilan interaktif Portal Warga: Riwayat Setoran (+ Cetak Struk Pribadi), Penarikan, & Profil Akun
 
-import { useState } from 'react';
-import { Banknote, Printer, Scale, ShieldCheck } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Banknote, CalendarRange, FileText, Printer, Scale, ShieldCheck } from 'lucide-react';
 import { formatAngka, formatRupiah, formatTanggalPendek } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import PortalHistoryPrintDialog from './PortalHistoryPrintDialog';
 import ProfilAccountPanel from './ProfilAccountPanel';
 import StrukReceiptDialog, { type StrukNotaData } from './StrukReceiptDialog';
 
@@ -24,6 +25,8 @@ export interface PortalSetoranRow {
   id: number;
   kodeNota: string;
   tanggal: string;
+  periodeId?: number | null;
+  periodeNama?: string | null;
   petugasNama: string;
   metode: 'TABUNGAN' | 'TUNAI';
   status: 'AKTIF' | 'DIBATALKAN';
@@ -51,9 +54,32 @@ export interface PortalPenarikanRow {
   petugasNama: string;
 }
 
+export interface PortalPeriodeOption {
+  id: number;
+  kode: string;
+  nama: string;
+  status: 'AKTIF' | 'DITUTUP';
+}
+
+export interface PortalRingkasanPeriode {
+  id: number;
+  periodeNama: string;
+  periodeKode: string;
+  totalSampahKg: number;
+  totalSampahUnit: number;
+  totalNilaiSetor: number;
+  saldoAkhir: number;
+}
+
 interface Props {
   namaNasabah: string;
   kodeNasabah: string;
+  rtRw?: string | null;
+  saldo: number;
+  totalSampahKg: number;
+  totalSampahUnit: number;
+  periodeOptions?: PortalPeriodeOption[];
+  ringkasanPeriode?: PortalRingkasanPeriode[];
   setoranList: PortalSetoranRow[];
   penarikanList: PortalPenarikanRow[];
   accountUser: {
@@ -68,11 +94,25 @@ interface Props {
 export default function PortalClientView({
   namaNasabah,
   kodeNasabah,
+  rtRw,
+  saldo,
+  totalSampahKg,
+  totalSampahUnit,
+  periodeOptions = [],
+  ringkasanPeriode = [],
   setoranList,
   penarikanList,
   accountUser,
 }: Props) {
   const [strukNota, setStrukNota] = useState<StrukNotaData | null>(null);
+  const [openHistoryPrint, setOpenHistoryPrint] = useState(false);
+  const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>('all');
+
+  const filteredSetoranList = useMemo(() => {
+    if (selectedPeriodeId === 'all') return setoranList;
+    const targetId = Number.parseInt(selectedPeriodeId, 10);
+    return setoranList.filter((s) => s.periodeId === targetId);
+  }, [setoranList, selectedPeriodeId]);
 
   return (
     <>
@@ -94,18 +134,75 @@ export default function PortalClientView({
 
         <TabsContent value="setoran">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <CardTitle>Riwayat Setoran Sampah Anda</CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                {periodeOptions.length > 0 && (
+                  <select
+                    aria-label="Filter periode setoran"
+                    value={selectedPeriodeId}
+                    onChange={(e) => setSelectedPeriodeId(e.target.value)}
+                    className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="all">Semua Periode</option>
+                    {periodeOptions.map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.nama} ({p.status === 'AKTIF' ? 'Aktif' : 'Arsip'})
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {filteredSetoranList.length > 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setOpenHistoryPrint(true)}
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Cetak Semua Riwayat</span>
+                  </Button>
+                )}
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              {ringkasanPeriode.length > 0 && (
+                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                    <CalendarRange className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>Arsip Periode Sebelumnya (Saldo tetap tersimpan)</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {ringkasanPeriode.map((rp) => (
+                      <div
+                        key={rp.id}
+                        className="rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs"
+                      >
+                        <div className="font-bold text-slate-900">{rp.periodeNama}</div>
+                        <div className="mt-0.5 text-slate-600">
+                          Setor: <strong>{formatAngka(rp.totalSampahKg, 2)} Kg</strong>
+                          {rp.totalSampahUnit > 0
+                            ? ` + ${formatAngka(rp.totalSampahUnit, 1)} Buah`
+                            : ''}{' '}
+                          ({formatRupiah(rp.totalNilaiSetor)})
+                        </div>
+                        <div className="text-[11px] text-emerald-700">
+                          Saldo dibawa: <strong>{formatRupiah(rp.saldoAkhir)}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Mobile Card View (< md) */}
               <div className="space-y-3 md:hidden">
-                {setoranList.length === 0 ? (
+                {filteredSetoranList.length === 0 ? (
                   <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
                     Belum ada catatan setoran sampah.
                   </div>
                 ) : (
-                  setoranList.map((s) => (
+                  filteredSetoranList.map((s) => (
                     <div
                       key={s.id}
                       className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
@@ -195,14 +292,14 @@ export default function PortalClientView({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {setoranList.length === 0 ? (
+                  {filteredSetoranList.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
                         Belum ada catatan setoran sampah.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    setoranList.map((s) => (
+                    filteredSetoranList.map((s) => (
                       <TableRow key={s.id} className={s.status === 'DIBATALKAN' ? 'opacity-60' : undefined}>
                         <TableCell>
                           <div className="font-mono text-xs font-bold">{s.kodeNota}</div>
@@ -314,7 +411,7 @@ export default function PortalClientView({
                         </div>
                       </div>
                       <div className="mt-2.5 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                        <div>{p.catatan || 'Pencairan tunai di sekretariat PKK'}</div>
+                        <div>{p.catatan || 'Pencairan tunai di sekretariat'}</div>
                         <div className="mt-0.5 text-[11px] text-muted-foreground">
                           Petugas: {p.petugasNama}
                         </div>
@@ -356,7 +453,7 @@ export default function PortalClientView({
                         </TableCell>
                         <TableCell>
                           <div className="text-xs text-slate-700">
-                            {p.catatan || 'Pencairan tunai di sekretariat PKK'}
+                            {p.catatan || 'Pencairan tunai di sekretariat'}
                           </div>
                           <div className="mt-1">
                             <Badge variant={p.status === 'AKTIF' ? 'success' : 'destructive'}>
@@ -382,7 +479,25 @@ export default function PortalClientView({
         </TabsContent>
       </Tabs>
 
-      <StrukReceiptDialog nota={strukNota} onClose={() => setStrukNota(null)} />
+      <StrukReceiptDialog
+        nota={strukNota}
+        onClose={() => setStrukNota(null)}
+        onOpenHistoryPrint={
+          filteredSetoranList.length > 0 ? () => setOpenHistoryPrint(true) : undefined
+        }
+      />
+
+      <PortalHistoryPrintDialog
+        open={openHistoryPrint}
+        onClose={() => setOpenHistoryPrint(false)}
+        namaNasabah={namaNasabah}
+        kodeNasabah={kodeNasabah}
+        rtRw={rtRw}
+        saldo={saldo}
+        totalSampahKg={totalSampahKg}
+        totalSampahUnit={totalSampahUnit}
+        setoranList={filteredSetoranList}
+      />
     </>
   );
 }

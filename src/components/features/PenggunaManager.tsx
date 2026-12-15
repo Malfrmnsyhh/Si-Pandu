@@ -152,7 +152,7 @@ export default function PenggunaManager({ users, currentUserId }: Props) {
             Kelola Pengguna &amp; Petugas
           </h1>
           <p className="text-sm text-muted-foreground">
-            Atur akun Ketua PKK (Admin), Petugas Timbang, dan pantau status akun portal warga.
+            Atur akun Admin, Petugas Timbang, dan pantau status akun portal warga.
           </p>
         </div>
         <Button onClick={() => setOpenCreate(true)}>
@@ -308,7 +308,7 @@ export default function PenggunaManager({ users, currentUserId }: Props) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PETUGAS">PETUGAS</SelectItem>
-                    <SelectItem value="ADMIN">ADMIN (Ketua PKK)</SelectItem>
+                    <SelectItem value="ADMIN">ADMIN (Pengelola)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -16,6 +16,7 @@ import { buildExcelBuffer, buildSafeCsv, sanitizeSpreadsheetCell } from '../src/
 import { generateNumericOtp, hashOtpCode, safeCompareHex } from '../src/lib/otp';
 import { checkRateLimit, clearRateLimit } from '../src/lib/rate-limit';
 import { resolveEmailProvider } from '../src/lib/email';
+import { suggestNextPeriode } from '../src/lib/periode';
 
 describe('Kalkulasi & Pemisahan Satuan Bank Sampah', () => {
   it('menghitung subtotal rupiah dengan pembulatan yang tepat', () => {
@@ -152,5 +153,17 @@ describe('Keamanan OTP Email, Rate Limiter & Provider Abstraction', () => {
       if (origSmtp === undefined) delete process.env.SMTP_HOST;
       else process.env.SMTP_HOST = origSmtp;
     }
+  });
+});
+
+describe('Manajemen Periode Tutup Buku (Metode A)', () => {
+  it('suggestNextPeriode menghasilkan kode & nama periode berikutnya tanpa bentrok', () => {
+    const next1 = suggestNextPeriode('2026', ['2026']);
+    assert.equal(next1.kode, '2027');
+    assert.equal(next1.nama, 'Periode 2027');
+
+    const next2 = suggestNextPeriode('2026', ['2026', '2027']);
+    assert.equal(next2.kode, '2026-2');
+    assert.equal(next2.nama, 'Periode 2026-2');
   });
 });

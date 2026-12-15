@@ -1,5 +1,5 @@
 // src/app/api/laporan/kas/route.ts
-// GET /api/laporan/kas - Rekapitulasi Kas PKK (Masuk Pengepul, Keluar Tunai & Penarikan, Kewajiban Saldo)
+// GET /api/laporan/kas - Rekapitulasi Kas (Masuk Pengepul, Keluar Tunai & Penarikan, Kewajiban Saldo)
 
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -13,6 +13,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
+    const periodeParam = searchParams.get('periodeId') || '';
+    const parsedPeriodeId =
+      periodeParam && periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
+    const periodeFilter =
+      Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0
+        ? { periodeId: parsedPeriodeId }
+        : {};
     const range = parseWibDateRange(searchParams.get('from'), searchParams.get('to'));
     const dateFilter = range ? { tanggal: range } : {};
 
@@ -27,22 +34,22 @@ export async function GET(request: NextRequest) {
       prisma.setoran.aggregate({
         _sum: { totalRupiah: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { status: 'AKTIF', metode: 'TABUNGAN', ...dateFilter },
+        where: { status: 'AKTIF', metode: 'TABUNGAN', ...periodeFilter, ...dateFilter },
       }),
       prisma.setoran.aggregate({
         _sum: { totalRupiah: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { status: 'AKTIF', metode: 'TUNAI', ...dateFilter },
+        where: { status: 'AKTIF', metode: 'TUNAI', ...periodeFilter, ...dateFilter },
       }),
       prisma.penarikan.aggregate({
         _sum: { nominal: true },
         _count: { id: true },
-        where: { status: 'AKTIF', ...dateFilter },
+        where: { status: 'AKTIF', ...periodeFilter, ...dateFilter },
       }),
       prisma.penjualanPengepul.aggregate({
         _sum: { totalPendapatan: true, totalKg: true, totalUnit: true },
         _count: { id: true },
-        where: { ...dateFilter },
+        where: { ...periodeFilter, ...dateFilter },
       }),
       prisma.nasabah.aggregate({
         _sum: { saldo: true },
@@ -50,7 +57,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.kategoriSampah.findMany({
         where: { stokTersedia: { gt: 0 } },
-        select: { stokTersedia: true, hargaJualEst: true, satuan: true },
+        select: { stokTersedia: true, hargaBeli: true, satuan: true },
       }),
     ]);
 
@@ -60,7 +67,7 @@ export async function GET(request: NextRequest) {
     const totalKasKeluar = kasKeluarSetorTunai + kasKeluarPenarikan;
     const arusKasBersih = kasMasukPengepul - totalKasKeluar;
     const estimasiNilaiStokGudang = stokGudang.reduce(
-      (acc, s) => acc + Math.round(s.stokTersedia * s.hargaJualEst),
+      (acc, s) => acc + Math.round(s.stokTersedia * s.hargaBeli),
       0
     );
 

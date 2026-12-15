@@ -3,14 +3,35 @@
 
 import { FileSpreadsheet, Truck } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { ensureActivePeriode } from '@/lib/periode';
 import { getSessionUser } from '@/lib/rbac';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import PenjualanManager from '@/components/features/PenjualanManager';
 
 export const dynamic = 'force-dynamic';
 
-export default async function PenjualanPage() {
-  const user = await getSessionUser();
+export default async function PenjualanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ periodeId?: string }>;
+}) {
+  const [user, activePeriode, allPeriodes] = await Promise.all([
+    getSessionUser(),
+    ensureActivePeriode(),
+    prisma.periode.findMany({
+      orderBy: [{ tanggalMulai: 'desc' }, { id: 'desc' }],
+      select: { id: true, nama: true, status: true },
+    }),
+  ]);
+  const params = await searchParams;
+  const periodeParam = params.periodeId ?? String(activePeriode.id);
+  const parsedPeriodeId =
+    periodeParam !== 'all' ? Number.parseInt(periodeParam, 10) : NaN;
+  const periodeWhere =
+    Number.isSafeInteger(parsedPeriodeId) && parsedPeriodeId > 0
+      ? { periodeId: parsedPeriodeId }
+      : {};
 
   const [stokList, penjualanList] = await Promise.all([
     prisma.kategoriSampah.findMany({
@@ -28,6 +49,7 @@ export default async function PenjualanPage() {
       },
     }),
     prisma.penjualanPengepul.findMany({
+      where: periodeWhere,
       orderBy: { tanggal: 'desc' },
       take: 30,
       include: {
@@ -51,13 +73,40 @@ export default async function PenjualanPage() {
         </div>
         {user?.role === 'ADMIN' && (
           <Button asChild variant="outline">
-            <a href="/api/laporan/export?tipe=penjualan&format=xlsx">
+            <a href={`/api/laporan/export?tipe=penjualan&format=xlsx&periodeId=${periodeParam}`}>
               <FileSpreadsheet className="h-4 w-4 text-emerald-700" />
               <span>Ekspor Excel</span>
             </a>
           </Button>
         )}
       </div>
+
+      {/* Filter Periode Riwayat Penjualan */}
+      <Card>
+        <CardContent className="pt-5">
+          <form method="GET" action="/penjualan" className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[220px] flex-1 sm:max-w-xs">
+              <label htmlFor="per-jual" className="mb-1.5 block text-xs font-bold text-slate-600">
+                Periode Riwayat Penjualan
+              </label>
+              <select
+                id="per-jual"
+                name="periodeId"
+                defaultValue={periodeParam}
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="all">Semua Periode</option>
+                {allPeriodes.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.nama} ({p.status === 'AKTIF' ? 'Aktif' : 'Arsip'})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button type="submit">Terapkan</Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <PenjualanManager
         role={user?.role ?? 'PETUGAS'}

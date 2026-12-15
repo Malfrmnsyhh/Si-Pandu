@@ -22,7 +22,7 @@ export async function sendViaSmtp(payload: EmailPayload): Promise<EmailSendResul
     ...(user && pass ? { auth: { user, pass } } : {}),
   });
 
-  const from = process.env.EMAIL_FROM || (user ? `Si Pandu PKK <${user}>` : 'no-reply@sipandu.local');
+  const from = process.env.EMAIL_FROM || (user ? `Si Pandu <${user}>` : 'no-reply@sipandu.local');
 
   const info = await transporter.sendMail({
     from,

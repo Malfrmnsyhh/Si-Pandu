@@ -7,6 +7,7 @@ import { Prisma, StatusTransaksi } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { apiError, apiOk, handleApiError, parsePagination } from '@/lib/api-response';
+import { ensureActivePeriode } from '@/lib/periode';
 import { requireRole } from '@/lib/rbac';
 import { generateKodeTransaksi, parseWibDateRange } from '@/lib/utils';
 
@@ -24,10 +25,17 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.trim() || '';
     const statusParam = searchParams.get('status') || '';
+    const periodeParam = searchParams.get('periodeId') || '';
     const range = parseWibDateRange(searchParams.get('from'), searchParams.get('to'));
     const { page, limit, skip } = parsePagination(searchParams, 15, 100);
 
     const where: Prisma.PenarikanWhereInput = {};
+    if (periodeParam && periodeParam !== 'all') {
+      const pId = Number.parseInt(periodeParam, 10);
+      if (Number.isSafeInteger(pId) && pId > 0) {
+        where.periodeId = pId;
+      }
+    }
     if (q) {
       where.OR = [
         { kodePenarikan: { contains: q, mode: 'insensitive' } },
@@ -102,11 +110,14 @@ export async function POST(request: NextRequest) {
         return { kind: 'INSUFFICIENT' as const, available: nasabah.saldo };
       }
 
+      const activePeriode = await ensureActivePeriode(tx);
+
       const penarikan = await tx.penarikan.create({
         data: {
           kodePenarikan,
           nasabahId: nasabah.id,
           petugasId: user.id,
+          periodeId: activePeriode.id,
           nominal: validated.nominal,
           catatan: validated.catatan || null,
           status: 'AKTIF',

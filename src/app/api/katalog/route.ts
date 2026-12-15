@@ -19,7 +19,7 @@ const SchemaTambahKatalog = z.object({
   kategori: z.string().trim().min(2, 'Kategori wajib diisi').transform((v) => v.toUpperCase()),
   nama: z.string().trim().min(2, 'Nama jenis sampah minimal 2 karakter'),
   hargaBeli: z.coerce.number().int().positive('Harga beli harus lebih dari Rp 0'),
-  hargaJualEst: z.coerce.number().int().min(0).default(0),
+  hargaJualEst: z.coerce.number().int().min(0).optional(),
   satuan: z.enum(['kg', 'buah']).default('kg'),
   deskripsi: z.string().trim().max(500).optional().or(z.literal('')),
 });
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
         kategori: validated.kategori,
         nama: validated.nama,
         hargaBeli: validated.hargaBeli,
-        hargaJualEst: validated.hargaJualEst,
+        hargaJualEst: validated.hargaJualEst ?? validated.hargaBeli,
         satuan: validated.satuan,
         deskripsi: validated.deskripsi || null,
         aktif: true,
