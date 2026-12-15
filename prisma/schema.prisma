@@ -14,12 +14,6 @@ enum Role {
   NASABAH
 }
 
-enum OtpPurpose {
-  AKTIVASI
-  RESET_PASSWORD
-  UBAH_EMAIL
-}
-
 enum MetodeSetor {
   TABUNGAN
   TUNAI
@@ -36,20 +30,18 @@ enum StatusPeriode {
 }
 
 model User {
-  id              Int       @id @default(autoincrement())
-  username        String    @unique
-  email           String?   @unique
-  emailVerifiedAt DateTime? @map("email_verified_at")
-  password        String
-  nama            String    @default("Admin Bank Sampah")
-  role            Role      @default(PETUGAS)
-  aktif           Boolean   @default(true)
-  nasabahId       Int?      @unique @map("nasabah_id")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String?  @unique
+  password  String
+  nama      String   @default("Admin Bank Sampah")
+  role      Role     @default(PETUGAS)
+  aktif     Boolean  @default(true)
+  nasabahId Int?     @unique @map("nasabah_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   nasabah             Nasabah?            @relation(fields: [nasabahId], references: [id], onDelete: SetNull)
-  otps                EmailOtp[]
   setoranDicatat      Setoran[]           @relation("SetoranPetugas")
   setoranDibatalkan   Setoran[]           @relation("SetoranDibatalkanOleh")
   penarikanDiproses   Penarikan[]         @relation("PenarikanPetugas")
@@ -59,24 +51,6 @@ model User {
 
   @@index([role])
   @@map("users")
-}
-
-model EmailOtp {
-  id        Int        @id @default(autoincrement())
-  userId    Int        @map("user_id")
-  email     String
-  purpose   OtpPurpose
-  codeHash  String     @map("code_hash")
-  attempts  Int        @default(0)
-  expiresAt DateTime   @map("expires_at")
-  usedAt    DateTime?  @map("used_at")
-  createdAt DateTime   @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, purpose])
-  @@index([email, purpose])
-  @@map("email_otps")
 }
 
 model Nasabah {

@@ -124,7 +124,6 @@ async function main() {
     create: {
       username: adminUsername,
       email: 'admin.pkk@example.com',
-      emailVerifiedAt: new Date(),
       password: adminHash,
       nama: 'Ketua Bank Sampah',
       role: Role.ADMIN,
@@ -141,7 +140,6 @@ async function main() {
     create: {
       username: 'petugas1',
       email: 'petugas.pkk@example.com',
-      emailVerifiedAt: new Date(),
       password: petugasHash,
       nama: 'Ibu Ani (Petugas Timbang)',
       role: Role.PETUGAS,
@@ -187,7 +185,6 @@ async function main() {
       create: {
         username: w.username,
         email: w.email,
-        emailVerifiedAt: new Date(),
         password: wargaHash,
         nama: w.nama,
         role: Role.NASABAH,
