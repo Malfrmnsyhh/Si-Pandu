@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={plusJakarta.variable}>
+    <html lang="id" className={`${plusJakarta.variable} scroll-smooth motion-reduce:scroll-auto`}>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <SessionProviderWrapper>
           {children}

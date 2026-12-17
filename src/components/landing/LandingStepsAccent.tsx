@@ -53,7 +53,7 @@ export default function LandingStepsAccent({
   return (
     <section
       id="tata-cara"
-      className="relative overflow-hidden bg-gradient-to-r from-light-green-500 to-tea-green-500 py-16 sm:py-24"
+      className="scroll-mt-20 relative overflow-hidden bg-gradient-to-r from-light-green-500 to-tea-green-500 py-16 sm:py-24"
     >
       {/* Subtle Giant Background Watermark */}
       <div

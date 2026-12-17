@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { Role } from '@prisma/client';
 import { ArrowRight } from 'lucide-react';
 import { SiPanduLogo } from '@/components/brand/SiPanduLogo';
+import { buildAdminWaHref, formatNoHpDisplay, getAdminWaNumber } from '@/lib/utils';
 import { FadeIn, PopIn, TapScale } from '@/components/motion/MotionPrimitives';
 import { Button } from '@/components/ui/button';
 
@@ -147,8 +148,18 @@ export default function LandingCtaFooter({
               <h3 className="text-sm font-bold text-baltic-blue-100">Kontak Sekretariat</h3>
               <ul className="mt-3 space-y-2 text-xs font-medium text-baltic-blue-300">
                 <li>Bank Sampah Rukun Jaya RT 02 RW 03 Jambangan</li>
-                <li>Sabtu – Minggu, 08.00–11.30 WIB</li>
-                <li>WhatsApp: +62 851-6322-3304 </li>
+                <li>Setiap Rabu, 08.00–11.30 WIB</li>
+                <li>
+                  WhatsApp:{' '}
+                  <a
+                    href={buildAdminWaHref('Halo Pengurus Bank Sampah Si Pandu')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-baltic-blue-200 hover:text-baltic-blue-100 hover:underline"
+                  >
+                    {formatNoHpDisplay(getAdminWaNumber())}
+                  </a>
+                </li>
                 <li>Email: kontak@sipandu.id</li>
               </ul>
             </div>

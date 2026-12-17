@@ -10,7 +10,7 @@ export interface LandingFeaturesBentoProps {
 
 export default function LandingFeaturesBento({ katalogCount }: LandingFeaturesBentoProps) {
   return (
-    <section id="fitur" className="bg-white py-16 sm:py-24">
+    <section id="fitur" className="scroll-mt-20 bg-white py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header FadeIn */}
         <FadeIn direction="up" distance={18}>

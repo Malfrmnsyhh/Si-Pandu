@@ -4,6 +4,7 @@
 import { MessageCircle } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/rbac';
+import { buildAdminWaHref } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { FadeIn, MotionProvider, TapScale } from '@/components/motion/MotionPrimitives';
 import PublicKatalogShowcase, {
@@ -148,7 +149,7 @@ export default async function LandingPage() {
                 >
                   <aside
                     id="jadwal"
-                    className="rounded-3xl border border-baltic-blue-900 bg-white p-6 shadow-sm"
+                    className="scroll-mt-24 rounded-3xl border border-baltic-blue-900 bg-white p-6 shadow-sm"
                   >
                     <span className="inline-flex rounded-full bg-tea-green-800 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-light-green-100">
                       OPERASIONAL POS BANK SAMPAH
@@ -192,7 +193,7 @@ export default async function LandingPage() {
                     <TapScale className="mt-5">
                       <Button asChild variant="pillPrimary" size="pill" className="w-full">
                         <a
-                          href="https://wa.me/6285163223304?text=Halo%20Pengurus%20Bank%20Sampah%20Si%20Pandu"
+                          href={buildAdminWaHref('Halo Pengurus Bank Sampah Si Pandu')}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
