@@ -4,9 +4,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildAdminWaHref,
+  formatNoHpDisplay,
   formatNoHpWa,
   generateKodeTransaksi,
   generateNextKodeNasabah,
+  getWibStartOfMonth,
   hitungSubtotalRupiah,
   isSameWibDay,
   isSatuanKg,
@@ -70,6 +73,18 @@ describe('Generator Kode Unik Anti-Duplikat & Zona Waktu WIB', () => {
   it('formatNoHpWa menormalkan 08xx ke 628xx', () => {
     assert.equal(formatNoHpWa('0812-3456-7890'), '6281234567890');
     assert.equal(formatNoHpWa('+62 812 3456'), '628123456');
+  });
+
+  it('getWibStartOfMonth mengembalikan awal bulan pada 00:00 +07:00 WIB', () => {
+    // 2026-12-01 00:30 WIB = 2026-11-30 17:30 UTC → awal bulan WIB harus tetap 1 Des 2026 00:00 WIB
+    const wibDec1Early = new Date('2026-11-30T17:30:00.000Z');
+    assert.equal(getWibStartOfMonth(wibDec1Early).toISOString(), '2026-11-30T17:00:00.000Z');
+  });
+
+  it('buildAdminWaHref & formatNoHpDisplay memformat nomor WhatsApp Admin dengan benar', () => {
+    assert.equal(formatNoHpDisplay('6285163223304'), '+62 851-6322-3304');
+    const href = buildAdminWaHref('Halo Admin');
+    assert.match(href, /^https:\/\/wa\.me\/62\d+\?text=Halo%20Admin$/);
   });
 });
 

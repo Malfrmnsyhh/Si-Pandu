@@ -2,11 +2,22 @@
 // Halaman Dashboard Utama v2 — Server Component (Tailwind + shadcn/ui)
 
 import Link from 'next/link';
-import { ArrowRight, CalendarRange, Clock, Coins, PiggyBank, Recycle, Scale, Truck, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarRange,
+  Clock,
+  Coins,
+  PiggyBank,
+  PlusCircle,
+  Recycle,
+  Scale,
+  Truck,
+  Users,
+} from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { ensureActivePeriode } from '@/lib/periode';
 import { getSessionUser } from '@/lib/rbac';
-import { formatAngka, formatRupiah, formatTanggalPendek } from '@/lib/utils';
+import { formatAngka, formatRupiah, formatTanggalPendek, getWibStartOfMonth } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,8 +35,7 @@ export const dynamic = 'force-dynamic';
 
 async function getDashboardData() {
   const activePeriode = await ensureActivePeriode();
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfMonth = getWibStartOfMonth();
 
   const [
     totalNasabah,
@@ -150,7 +160,7 @@ export default async function DashboardPage() {
           </div>
           <div>
             <h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              Selamat Datang di Portal Si Pandu!
+              Selamat Datang, {user?.nama ?? 'Pengurus'}!
             </h1>
             <p className="text-sm text-slate-600">
               {data.totalNasabah === 0
@@ -164,6 +174,12 @@ export default async function DashboardPage() {
             <CalendarRange className="h-3.5 w-3.5" />
             <span>{data.activePeriode.nama}</span>
           </Badge>
+          <Button asChild size="sm">
+            <Link href="/setor?baru=1">
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Input Setor</span>
+            </Link>
+          </Button>
           {user?.role === 'ADMIN' && (
             <Button asChild size="sm" variant="outline">
               <Link href="/periode">Kelola Periode</Link>

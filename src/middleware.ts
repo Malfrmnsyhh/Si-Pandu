@@ -11,7 +11,7 @@ const { auth } = NextAuth(authConfig);
 const PUBLIC_OPEN_PATHS = ['/'];
 // Halaman autentikasi yang redirect ke dashboard/portal jika user sudah login
 const AUTH_ONLY_GUEST_PATHS = ['/login', '/register'];
-const ADMIN_ONLY_PATHS = ['/pengguna'];
+const ADMIN_ONLY_PATHS = ['/pengguna', '/laporan', '/periode'];
 const STAFF_PATHS = [
   '/dashboard',
   '/nasabah',

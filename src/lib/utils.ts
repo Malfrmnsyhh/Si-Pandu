@@ -88,6 +88,14 @@ export function isSameWibDay(a: Date, b: Date = new Date()): boolean {
 }
 
 /**
+ * Ambil Date UTC yang mewakili awal bulan berjalan pada zona waktu WIB (YYYY-MM-01 00:00:00 +07:00)
+ */
+export function getWibStartOfMonth(date: Date = new Date()): Date {
+  const [year, month] = getWibDateKey(date).split('-');
+  return new Date(`${year}-${month}-01T00:00:00.000+07:00`);
+}
+
+/**
  * Parse rentang tanggal YYYY-MM-DD ke Date UTC yang mewakili 00:00:00 WIB - 23:59:59.999 WIB
  */
 export function parseWibDateRange(fromStr?: string | null, toStr?: string | null): {
@@ -156,6 +164,41 @@ export function formatNoHpWa(noHp: string): string {
     return '62' + cleaned.slice(1);
   }
   return cleaned;
+}
+
+const DEFAULT_ADMIN_WA = '6285163223304';
+
+/**
+ * Ambil nomor WhatsApp Admin terstandardisasi dari NEXT_PUBLIC_ADMIN_WA
+ */
+export function getAdminWaNumber(): string {
+  const raw = process.env.NEXT_PUBLIC_ADMIN_WA || DEFAULT_ADMIN_WA;
+  const normalized = formatNoHpWa(raw);
+  return normalized.length >= 9 ? normalized : DEFAULT_ADMIN_WA;
+}
+
+/**
+ * Buat tautan wa.me ke Admin Si Pandu dengan pesan bawaan opsional
+ */
+export function buildAdminWaHref(message?: string): string {
+  const number = getAdminWaNumber();
+  if (!message) return `https://wa.me/${number}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Format nomor WhatsApp Indonesia (628xxx) menjadi tampilan rapi "+62 8xx-xxxx-xxxx"
+ */
+export function formatNoHpDisplay(noHp: string): string {
+  const wa = formatNoHpWa(noHp);
+  if (wa.startsWith('62') && wa.length >= 11) {
+    const local = wa.slice(2);
+    const p1 = local.slice(0, 3);
+    const p2 = local.slice(3, 7);
+    const p3 = local.slice(7);
+    return `+62 ${p1}-${p2}-${p3}`;
+  }
+  return noHp;
 }
 
 /**

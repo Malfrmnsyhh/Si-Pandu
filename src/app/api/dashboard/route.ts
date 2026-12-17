@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { apiOk, handleApiError } from '@/lib/api-response';
 import { ensureActivePeriode } from '@/lib/periode';
 import { requireRole } from '@/lib/rbac';
+import { getWibStartOfMonth } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,8 +15,7 @@ export async function GET() {
 
   try {
     const activePeriode = await ensureActivePeriode();
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfMonth = getWibStartOfMonth();
 
     const [
       totalNasabah,
