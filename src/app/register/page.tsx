@@ -6,8 +6,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ArrowLeft, Eye, EyeOff, Recycle, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
+import { SiPanduLogo } from '@/components/brand/SiPanduLogo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -94,16 +95,29 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 p-4 py-8">
-      <Card className="w-full max-w-lg border-0 shadow-2xl">
-        <CardHeader className="space-y-2 pb-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-            <Recycle className="h-8 w-8" aria-hidden="true" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-baltic-blue-100 via-baltic-blue-300 to-tropical-teal-300 p-4 py-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-tropical-teal-500/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-light-green-500/20 blur-3xl"
+      />
+      <Card className="relative z-10 w-full max-w-lg rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur">
+        <CardHeader className="space-y-2.5 pb-4 text-center">
+          <div className="mx-auto flex justify-center">
+            <Link
+              href="/"
+              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tropical-teal-500"
+            >
+              <SiPanduLogo variant="full" size="md" />
+            </Link>
           </div>
-          <CardTitle className="text-xl font-extrabold text-slate-900">
+          <CardTitle className="text-xl font-extrabold text-baltic-blue-100">
             Pendaftaran Akun Warga Si Pandu
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-baltic-blue-300">
             Daftar mandiri untuk mendapatkan Kode Warga (W-XXX) dan langsung mengakses Portal
             Tabungan Sampah.
           </CardDescription>

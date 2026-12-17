@@ -17,9 +17,10 @@ import {
   Lock,
   LogIn,
   MessageCircle,
-  Recycle,
   User as UserIcon,
 } from 'lucide-react';
+import { SiPanduLogo } from '@/components/brand/SiPanduLogo';
+import { buildAdminWaHref } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -32,10 +33,9 @@ const LoginSchema = z.object({
 
 type LoginForm = z.infer<typeof LoginSchema>;
 
-const rawAdminWa = (process.env.NEXT_PUBLIC_ADMIN_WA || '6285163223304').replace(/\D/g, '');
-const adminWaResetHref = `https://wa.me/${rawAdminWa}?text=${encodeURIComponent(
+const adminWaResetHref = buildAdminWaHref(
   'Halo Admin Si Pandu, saya lupa kata sandi akun saya dan mohon bantuan untuk reset kata sandi.'
-)}`;
+);
 
 export default function LoginPage() {
   const router = useRouter();
@@ -80,17 +80,30 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 p-4">
-      <Card className="w-full max-w-md border-0 shadow-2xl">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-baltic-blue-100 via-baltic-blue-300 to-tropical-teal-300 p-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-tropical-teal-500/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-light-green-500/20 blur-3xl"
+      />
+      <Card className="relative z-10 w-full max-w-md rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur">
         <CardHeader className="space-y-3 pb-4 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-            <Recycle className="h-9 w-9" aria-hidden="true" />
+          <div className="mx-auto flex justify-center">
+            <Link
+              href="/"
+              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tropical-teal-500"
+            >
+              <SiPanduLogo variant="full" size="md" />
+            </Link>
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <CardTitle className="text-2xl font-extrabold tracking-tight text-baltic-blue-100">
               Masuk ke Si Pandu
             </CardTitle>
-            <CardDescription className="text-sm text-slate-600">
+            <CardDescription className="text-sm text-baltic-blue-300">
               Portal Terpadu Admin, Petugas Timbang, &amp; Warga Nasabah
             </CardDescription>
           </div>
