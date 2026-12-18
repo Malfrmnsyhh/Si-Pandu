@@ -7,7 +7,13 @@ import { useRouter } from 'next/navigation';
 import type { Role } from '@prisma/client';
 import { Plus, Trash2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { formatAngka, formatRupiah, formatTanggalPendek, hitungSubtotalRupiah } from '@/lib/utils';
+import {
+  formatAngka,
+  formatRupiah,
+  formatTanggalPendek,
+  hitungSubtotalRupiah,
+  isSatuanKg,
+} from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -100,6 +106,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
 
   const selectKategori = (uid: string, katId: string) => {
     const item = stokMap.get(katId);
+    const defaultHarga = item ? (item.hargaJualEst > 0 ? item.hargaJualEst : item.hargaBeli) : 0;
     setRows((prev) =>
       prev.map((r) =>
         r.uid === uid
@@ -107,7 +114,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
               ...r,
               kategoriId: katId,
               jumlah: item ? String(item.stokTersedia) : '',
-              hargaJual: item ? String(item.hargaBeli) : '',
+              hargaJual: item ? String(defaultHarga) : '',
             }
           : r
       )
@@ -146,6 +153,12 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
 
     if (validItems.length === 0) {
       toast.error('Pilih minimal 1 jenis sampah beserta jumlah dan harga jualnya.');
+      return;
+    }
+
+    const uniqueKatIds = new Set(validItems.map((i) => i.kategoriId));
+    if (uniqueKatIds.size !== validItems.length) {
+      toast.error('Ada jenis sampah yang dipilih lebih dari satu kali. Gabungkan dalam 1 baris.');
       return;
     }
 
@@ -340,6 +353,10 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
 
               {rows.map((r) => {
                 const selected = stokMap.get(r.kategoriId);
+                const selectedElsewhere = new Set(
+                  rows.filter((x) => x.uid !== r.uid && x.kategoriId).map((x) => x.kategoriId)
+                );
+                const isUnit = selected ? !isSatuanKg(selected.satuan) : false;
                 return (
                   <div
                     key={r.uid}
@@ -354,11 +371,15 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
                         required
                       >
                         <option value="">— Pilih Stok Gudang —</option>
-                        {stokList.map((s) => (
-                          <option key={s.id} value={String(s.id)}>
-                            {s.nama} (Stok: {s.stokTersedia} {s.satuan})
-                          </option>
-                        ))}
+                        {stokList.map((s) => {
+                          const isTaken = selectedElsewhere.has(String(s.id));
+                          return (
+                            <option key={s.id} value={String(s.id)} disabled={isTaken}>
+                              {s.nama} (Stok: {formatAngka(s.stokTersedia, 2)} {s.satuan}
+                              {isTaken ? ' — sudah dipilih' : ''})
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
                     <div className="sm:col-span-3 space-y-1">
@@ -367,8 +388,8 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
                       </span>
                       <Input
                         type="number"
-                        step="0.1"
-                        min="0.1"
+                        step={isUnit ? '1' : 'any'}
+                        min={isUnit ? '1' : '0.01'}
                         max={selected?.stokTersedia}
                         className="bg-white"
                         value={r.jumlah}
