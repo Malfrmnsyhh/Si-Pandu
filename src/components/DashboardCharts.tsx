@@ -5,6 +5,7 @@
 import { useEffect, useRef } from 'react';
 import type { Chart as ChartInstance } from 'chart.js';
 import { BarChart3, PieChart } from 'lucide-react';
+import { formatAngka, formatRupiah } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -59,8 +60,8 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
               {
                 label: 'Berat Sampah (Kg)',
                 data: tren7Hari.map((t) => Number(t.totalBerat)),
-                backgroundColor: 'rgba(5, 150, 105, 0.78)',
-                borderColor: '#059669',
+                backgroundColor: 'rgba(56, 163, 165, 0.82)',
+                borderColor: '#22577a',
                 borderWidth: 1.5,
                 borderRadius: 8,
               },
@@ -69,7 +70,22 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const idx = ctx.dataIndex;
+                    const item = tren7Hari[idx];
+                    if (!item) return `${ctx.parsed.y} Kg`;
+                    return [
+                      `Berat: ${formatAngka(item.totalBerat, 2)} Kg`,
+                      `Nilai: ${formatRupiah(item.totalNilai)}`,
+                    ];
+                  },
+                },
+              },
+            },
             scales: {
               y: {
                 beginAtZero: true,
@@ -89,7 +105,7 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
             datasets: [
               {
                 data: distribusiKategori.map((d) => Number(d.totalBerat)),
-                backgroundColor: ['#059669', '#0284c7', '#f59e0b', '#e11d48', '#14b8a6', '#7c3aed'],
+                backgroundColor: ['#22577a', '#38a3a5', '#57cc99', '#80ed99', '#f59e0b', '#e11d48'],
                 borderWidth: 2,
                 borderColor: '#ffffff',
               },
@@ -98,7 +114,17 @@ export default function DashboardCharts({ tren7Hari, distribusiKategori }: Dashb
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom' } },
+            plugins: {
+              legend: { position: 'bottom' },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const val = Number(ctx.parsed) || 0;
+                    return ` ${ctx.label}: ${formatAngka(val, 2)} Kg`;
+                  },
+                },
+              },
+            },
           },
         });
       }
