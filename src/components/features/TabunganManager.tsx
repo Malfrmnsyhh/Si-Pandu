@@ -79,6 +79,11 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
 
   const selectedNasabah = nasabahOptions.find((n) => n.id === nasabahId) ?? null;
   const parsedNominal = Number.parseInt(nominal.replace(/\D/g, ''), 10) || 0;
+  const sisaSaldo = selectedNasabah ? selectedNasabah.saldo - parsedNominal : null;
+  const isOverBalance = selectedNasabah !== null && parsedNominal > selectedNasabah.saldo;
+  const quickAmounts = selectedNasabah
+    ? [10000, 25000, 50000, 100000].filter((amt) => amt < selectedNasabah.saldo)
+    : [];
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +156,79 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
         </Button>
       </div>
 
+      {/* Mobile Card View (< md) */}
+      <div className="space-y-3 md:hidden">
+        {penarikanList.length === 0 ? (
+          <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+            Belum ada riwayat penarikan saldo warga.
+          </div>
+        ) : (
+          penarikanList.map((p) => (
+            <div
+              key={p.id}
+              className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                p.status === 'DIBATALKAN' ? 'bg-rose-50/40 opacity-75' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-bold text-slate-800">{p.kodePenarikan}</div>
+                  <div className="mt-0.5 truncate text-sm font-bold text-slate-900">
+                    {p.namaNasabah}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {p.kodeNasabah} • {formatTanggalPendek(p.tanggal)}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div
+                    className={`text-base font-extrabold ${
+                      p.status === 'DIBATALKAN' ? 'line-through text-slate-400' : 'text-rose-700'
+                    }`}
+                  >
+                    - {formatRupiah(p.nominal)}
+                  </div>
+                  <div className="mt-1 flex justify-end">
+                    <Badge variant={p.status === 'AKTIF' ? 'success' : 'destructive'}>
+                      {p.status}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-2.5 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+                {p.catatan || 'Pencairan tunai fisik'}
+              </div>
+
+              {p.status === 'DIBATALKAN' && p.alasanBatal && (
+                <div className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                  Alasan batal: {p.alasanBatal}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                <span className="text-[11px] text-muted-foreground">Petugas: {p.petugasNama}</span>
+                {role === 'ADMIN' && p.status === 'AKTIF' && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setVoidTarget(p);
+                      setAlasanBatal('');
+                    }}
+                  >
+                    <Ban className="h-3.5 w-3.5" />
+                    <span>Batalkan</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden md:block">
       <Table wrapperLabel="Riwayat penarikan saldo tabungan">
         <TableHeader>
           <TableRow>
@@ -225,6 +303,7 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
           )}
         </TableBody>
       </Table>
+      </div>
 
       {/* Dialog Catat Pencairan Saldo */}
       <Dialog open={openCreate} onOpenChange={setOpenCreate}>
@@ -284,9 +363,21 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
             </div>
 
             {selectedNasabah && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
-                Saldo Tersedia:{' '}
-                <strong className="text-emerald-800">{formatRupiah(selectedNasabah.saldo)}</strong>
+              <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Saldo Tersedia:</span>
+                  <strong className="text-emerald-800">{formatRupiah(selectedNasabah.saldo)}</strong>
+                </div>
+                {parsedNominal > 0 && sisaSaldo !== null && (
+                  <div
+                    className={`flex items-center justify-between gap-2 border-t border-emerald-200/70 pt-2 text-xs ${
+                      isOverBalance ? 'font-bold text-rose-700' : 'text-emerald-900'
+                    }`}
+                  >
+                    <span>{isOverBalance ? 'Nominal melebihi saldo!' : 'Sisa Saldo Setelah Cair:'}</span>
+                    <strong>{formatRupiah(Math.max(0, sisaSaldo))}</strong>
+                  </div>
+                )}
               </div>
             )}
 
@@ -302,6 +393,27 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
                 placeholder="Contoh: 25000"
                 required
               />
+              {selectedNasabah && selectedNasabah.saldo > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {quickAmounts.map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setNominal(String(amt))}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                    >
+                      {formatRupiah(amt)}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setNominal(String(selectedNasabah.saldo))}
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition-colors hover:bg-emerald-100"
+                  >
+                    Tarik Semua ({formatRupiah(selectedNasabah.saldo)})
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -318,7 +430,7 @@ export default function TabunganManager({ penarikanList, nasabahOptions, role, o
               <Button type="button" variant="outline" onClick={() => setOpenCreate(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" disabled={loading || isOverBalance}>
                 {loading ? 'Memproses...' : 'Cairkan Saldo'}
               </Button>
             </DialogFooter>
