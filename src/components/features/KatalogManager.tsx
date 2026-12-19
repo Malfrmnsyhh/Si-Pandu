@@ -156,6 +156,69 @@ export default function KatalogManager({ items, role }: Props) {
         </div>
       )}
 
+      {/* Mobile Card View (< md) */}
+      <div className="space-y-3 md:hidden">
+        {items.length === 0 ? (
+          <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+            Tidak ada jenis sampah yang cocok.
+          </div>
+        ) : (
+          items.map((k) => (
+            <div
+              key={k.id}
+              className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${
+                !k.aktif ? 'opacity-60' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[11px] font-bold text-slate-500">{k.kode}</span>
+                    <Badge variant="success">{k.kategori}</Badge>
+                    {!k.aktif && <Badge variant="destructive">Nonaktif</Badge>}
+                  </div>
+                  <div className="mt-1 text-sm font-bold text-slate-900">{k.nama}</div>
+                  {k.deskripsi && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">{k.deskripsi}</p>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-sm font-extrabold text-emerald-700">
+                    {formatRupiah(k.hargaBeli)}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">per {k.satuan}</div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                <Badge variant={k.stokTersedia > 0 ? 'info' : 'outline'}>
+                  Stok: {formatAngka(k.stokTersedia, 2)} {k.satuan}
+                </Badge>
+                {isAdmin && (
+                  <div className="flex items-center gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => openEdit(k)}>
+                      <Pencil className="h-3.5 w-3.5 text-sky-700" />
+                      <span>Edit</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={k.aktif ? 'destructive' : 'secondary'}
+                      disabled={loading}
+                      onClick={() => handleToggleAktif(k)}
+                    >
+                      <Power className="h-3.5 w-3.5" />
+                      <span>{k.aktif ? 'Nonaktif' : 'Aktifkan'}</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden md:block">
       <Table wrapperLabel="Daftar katalog harga sampah">
         <TableHeader>
           <TableRow>
@@ -228,6 +291,7 @@ export default function KatalogManager({ items, role }: Props) {
           )}
         </TableBody>
       </Table>
+      </div>
 
       {/* Dialog Tambah / Edit Katalog */}
       <Dialog open={openForm} onOpenChange={setOpenForm}>

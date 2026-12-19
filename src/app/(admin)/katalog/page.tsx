@@ -48,6 +48,14 @@ export default async function KatalogPage({
     }),
   ]);
 
+  const toggleShowAllParams = new URLSearchParams();
+  if (q) toggleShowAllParams.set('q', q);
+  if (kategori) toggleShowAllParams.set('kategori', kategori);
+  if (!showAll) toggleShowAllParams.set('semua', '1');
+  const toggleShowAllHref = toggleShowAllParams.toString()
+    ? `/katalog?${toggleShowAllParams.toString()}`
+    : '/katalog';
+
   return (
     <div className="space-y-6">
       <div>
@@ -73,6 +81,7 @@ export default async function KatalogPage({
         <CardContent className="pt-5">
           <search>
             <form method="GET" action="/katalog" className="grid gap-3 sm:grid-cols-12">
+              {showAll && <input type="hidden" name="semua" value="1" />}
               <div className="sm:col-span-5">
                 <label htmlFor="q-kat" className="mb-1.5 block text-xs font-bold text-slate-600">
                   Cari Jenis Sampah
@@ -127,7 +136,7 @@ export default async function KatalogPage({
           <CardTitle>Daftar Harga &amp; Stok Gudang</CardTitle>
           <div className="flex items-center gap-2">
             <Link
-              href={showAll ? '/katalog' : '/katalog?semua=1'}
+              href={toggleShowAllHref}
               className="text-xs font-semibold text-emerald-700 hover:underline"
             >
               {showAll ? 'Sembunyikan Nonaktif' : 'Tampilkan Termasuk Nonaktif'}
