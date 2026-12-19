@@ -210,7 +210,40 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
               Belum ada stok sampah di gudang. Stok akan terisi otomatis setelah warga menyetor sampah.
             </div>
           ) : (
-            <Table wrapperLabel="Stok sampah siap jual">
+            <>
+              {/* Mobile Card View Stok (< md) */}
+              <div className="space-y-2.5 md:hidden">
+                {stokList.map((s) => (
+                  <div
+                    key={s.id}
+                    className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[11px] font-bold text-slate-500">
+                          {s.kode} • {s.kategori}
+                        </div>
+                        <div className="mt-0.5 text-sm font-bold text-slate-900">{s.nama}</div>
+                      </div>
+                      <Badge variant="info" className="shrink-0">
+                        {formatAngka(s.stokTersedia, 2)} {s.satuan}
+                      </Badge>
+                    </div>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-xs">
+                      <span className="font-semibold text-emerald-700">
+                        {formatRupiah(s.hargaBeli)}/{s.satuan}
+                      </span>
+                      <span className="font-extrabold text-slate-900">
+                        Est: {formatRupiah(hitungSubtotalRupiah(s.stokTersedia, s.hargaBeli))}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View Stok (>= md) */}
+              <div className="hidden md:block">
+              <Table wrapperLabel="Stok sampah siap jual">
               <TableHeader>
                 <TableRow>
                   <TableHead>Kode</TableHead>
@@ -243,6 +276,8 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
                 ))}
               </TableBody>
             </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -254,6 +289,62 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
           <Badge variant="outline">{penjualanList.length} Transaksi</Badge>
         </CardHeader>
         <CardContent>
+          {/* Mobile Card View Riwayat Penjualan (< md) */}
+          <div className="space-y-3 md:hidden">
+            {penjualanList.length === 0 ? (
+              <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
+                Belum ada riwayat penjualan ke pengepul.
+              </div>
+            ) : (
+              penjualanList.map((p) => (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-bold text-slate-800">
+                        {p.kodePenjualan}
+                      </div>
+                      <div className="mt-0.5 text-sm font-bold text-slate-900">
+                        {p.namaPengepul}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {formatTanggalPendek(p.tanggal)}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-base font-extrabold text-emerald-700">
+                        + {formatRupiah(p.totalPendapatan)}
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                        {p.totalKg > 0 ? `${formatAngka(p.totalKg, 2)} Kg` : ''}
+                        {p.totalKg > 0 && p.totalUnit > 0 ? ' • ' : ''}
+                        {p.totalUnit > 0 ? `${formatAngka(p.totalUnit, 1)} Buah` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="mt-2.5 space-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-700">
+                    {p.items.map((it) => (
+                      <li key={it.id} className="flex justify-between gap-2">
+                        <span className="truncate">{it.namaKategori}</span>
+                        <strong className="shrink-0">
+                          {formatAngka(it.jumlah, 2)} {it.satuan}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-muted-foreground">
+                    <span>Petugas: {p.petugasNama}</span>
+                    {p.catatan && <span className="truncate max-w-[55%]">{p.catatan}</span>}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View Riwayat Penjualan (>= md) */}
+          <div className="hidden md:block">
           <Table wrapperLabel="Riwayat penjualan ke pengepul">
             <TableHeader>
               <TableRow>
@@ -308,6 +399,7 @@ export default function PenjualanManager({ stokList, penjualanList, role }: Prop
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 
